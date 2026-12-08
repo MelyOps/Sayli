@@ -1,0 +1,91 @@
+# Décisions du projet Sayli
+
+Décisions du 8 décembre 2026.
+
+## Méthode de travail
+
+- **Branches courtes.** Une branche par tâche, une pull request et une relecture
+  par l’autre contributrice. Chaque contribution reste visible dans l’historique.
+  Les longues branches individuelles ont été écartées.
+- **Fusion en squash.** Chaque PR intégrée laisse un seul commit sur `main`.
+  GitHub supprime automatiquement la branche après la fusion.
+- **Validation écrite.** La relectrice utilise `Approve` sur une PR ou écrit
+  « Validé » dans l’issue si la tâche ne nécessite pas de PR. L’autrice fusionne
+  sa PR après approbation. La relecture reste ainsi consultable.
+- **Protection de `main`.** Une PR, une approbation et les contrôles
+  `lint-et-tests` et `gitleaks` sont requis. Le ruleset impose un historique
+  linéaire et bloque les force pushes. Toute exception utilisée par l’admin est
+  documentée dans la PR.
+
+## Outils et versions
+
+- **Python 3.11** sur les postes, dans la CI et dans l’image Docker. Utiliser
+  la même version facilite la reproduction des tests.
+- **Versions figées.** Ruff est initialement en version `0.8.4`.
+  Toute mise à jour de Ruff doit être reportée dans `requirements-dev.txt`
+  et `.pre-commit-config.yaml` pour garder les mêmes contrôles en local et en CI.
+- **Contrôle des secrets.** Gitleaks vérifie les changements en local et dans
+  la CI. GitHub complète ces contrôles avec la protection au push et le suivi
+  des secrets dans le dépôt.
+- **Dependabot.** Les vérifications de versions sont hebdomadaires pour pip
+  et GitHub Actions. Chaque PR de mise à jour passe par la CI et une relecture
+  avant la fusion.
+
+## Données
+
+- **DinG.** Utiliser `ding-01`, le corpus annoté publié sur Zenodo sous
+  CC BY 4.0 (DOI `10.5281/zenodo.15537425`). Les phrases sont extraites des
+  lignes `# ::snt` de `ding1-1` et `ding1-2`. Le dépôt GitLab Inria était
+  inaccessible au moment du choix.
+- **CFPP2000.** Utiliser les transcriptions de six entretiens accessibles via
+  Cocoon. Écarter du jeu scellé les locuteurs mineurs et les tours qui se
+  chevauchent. Pour les phrases sans ponctuation, appliquer le guide
+  d’annotation. Les noms des locuteurs restent hors du projet.
+- **MPF.** Les métadonnées des locuteurs ne sont pas utilisées. Aucun extrait
+  du corpus ne figure dans le dépôt, les slides ou la vidéo.
+- **Stockage local.** Les données et les audios restent sur les postes.
+  Le dossier `data/` est exclu du dépôt Git et de l’image Docker.
+
+## Évaluation
+
+- **Jeu DEV.** Les 50 premières phrases vécues servent à analyser les erreurs
+  et à améliorer le classifieur.
+- **Jeu scellé.** Les 60 phrases finales, 30 rédigées et annotées par chacune,
+  restent à part. Leur score sert à décider si le nouveau modèle peut remplacer
+  le modèle actuel. Les erreurs individuelles ne sont pas examinées pour ajuster
+  le modèle.
+- **Annotation.** Appliquer les six règles du guide v0 dans l’ordre et
+  attribuer une seule étiquette : `question`, `consigne`, `info` ou
+  `hors_categorie`. Mesurer l’accord avec le kappa de Cohen sur 50 phrases
+  annotées indépendamment avant de rédiger la v1 du guide.
+  Le discours rapporté qui transmet une consigne fait partie des cas à
+  examiner lors de cette révision.
+
+## Produit et cloud
+
+- **Réponses sous forme de boutons.** Les propositions suivent des règles.
+  La personne décide si elle veut utiliser une réponse proposée.
+- **Démo cloud.** Limiter le cloud à l’image applicative, à une démo avec
+  des phrases de test et aux métriques. Les données, les audios et les notes
+  restent en local.
+- **Infrastructure.** Utiliser Azure for Students pour la démo, avec un
+  budget de 20 $ par mois et des alertes à 50 % et 90 %. Les ressources
+  seront déclarées dans Terraform.
+
+## Docker et transcription
+
+- **Image de base.** Utiliser `python:3.11-slim`. Lors du scan Trivy du
+  8 décembre, cette image présentait moins de vulnérabilités hautes ou
+  critiques que `python:3.11`. Les résultats de ce scan servent au choix
+  de l’image à cette date.
+- **Transcription.** Démarrer la v1 avec `faster-whisper` et le modèle `small`
+  pour la transcription locale sur CPU. Comparer cette configuration à
+  `openai-whisper` sur les mêmes audios, avec la même taille de modèle.
+  Mesurer le temps de transcription, le taux d’erreur sur les mots (WER)
+  et les erreurs qui affectent la détection des questions et des consignes.
+  Le choix pourra évoluer selon les résultats.
+
+## Documentation
+
+- **Droits de réutilisation.** Le README indique « Tous droits réservés »
+  pour le code de Sayli. Les données et outils tiers gardent leurs licences.
