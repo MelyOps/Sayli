@@ -221,3 +221,23 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# --- Sayli ---
+# Données et audios : jamais dans le dépôt (licences, vie privée)
+data/
+*.wav
+*.mp3
+*.m4a
+*.ogg
+*.TextGrid
+*.zip
+
+# MLflow, modèles, secrets
+mlruns/
+mlartifacts/
+mlflow.db
+models/
+*.joblib
+*.pkl
+.env
+.env.*
