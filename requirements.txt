@@ -1,0 +1,5 @@
+# Dépendances de Sayli (versions figées)
+faster-whisper==1.2.1
+jiwer==4.0.0
+praatio==6.2.2
+scikit-learn==1.9.1
