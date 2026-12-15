@@ -45,6 +45,9 @@ Décisions du 8 décembre 2026.
   du corpus ne figure dans le dépôt, les slides ou la vidéo.
 - **Stockage local.** Les données et les audios restent sur les postes.
   Le dossier `data/` est exclu du dépôt Git et de l’image Docker.
+- **Entraînement.** MIAM (partie LORIA), les 397 consignes relues, et DailyDialog
+  traduit pour le challenger. Little Questions et MASSIVE sont écartés.
+- **Sources et licences** : détaillées dans `docs/donnees.md`.
 
 ## Évaluation
 
@@ -63,6 +66,19 @@ Décisions du 8 décembre 2026.
 
 ## Produit et cloud
 
+- **Sayli ne répond jamais à la place de la personne.** Elle propose des boutons,
+  la personne choisit.
+- **Heures, dates et doses affichées telles quelles.** Sayli ne les interprète jamais :
+  une erreur sur un médicament peut être grave.
+- **Périmètre.** v1 sur ordinateur. Bonus : bouton Garder (stockage local) et
+  surlignage des heures. v2 : mobile (PWA), historique, recherche, rappels, plusieurs voix.
+- **Boutons de la v1.** Question fermée : Oui, Non, Je ne sais pas, Une minute, Répéter.
+  Question ouverte : Je ne sais pas, Une minute, Répéter, Autre… Question « X ou Y » :
+  X, Y, Je ne sais pas, Une minute, Répéter. Consigne : D'accord, Je m'en occupe,
+  Pas maintenant, Répéter. Info : Compris, Merci, Répéter.
+- **Tutoiement** détecté dans la phrase ; par défaut, vouvoiement.
+- **Découpage** : pauses de Whisper et . ? ! ; pas de coupure après M., Mme, Dr. ;
+  « … » ne coupe pas ; un morceau de 2 mots ou moins est rattaché au suivant.
 - **Réponses sous forme de boutons.** Les propositions suivent des règles.
   La personne décide si elle veut utiliser une réponse proposée.
 - **Démo cloud.** Limiter le cloud à l’image applicative, à une démo avec
@@ -74,10 +90,10 @@ Décisions du 8 décembre 2026.
 
 ## Docker et transcription
 
-- **Image de base.** Utiliser `python:3.11-slim`. Lors du scan Trivy du
-  8 décembre, cette image présentait moins de vulnérabilités hautes ou
-  critiques que `python:3.11`. Les résultats de ce scan servent au choix
-  de l’image à cette date.
+- **Image de base.** Utiliser `python:3.11-slim`. Scan Trivy du 8 décembre 2026
+  (vulnérabilités hautes et critiques) : 486 dont 6 critiques pour `python:3.11`,
+  56 et aucune critique pour `python:3.11-slim`. Le Dockerfile met à jour pip,
+  setuptools et wheel pour corriger les 2 failles Python restantes.
 - **Transcription.** Démarrer la v1 avec `faster-whisper` et le modèle `small`
   pour la transcription locale sur CPU. Comparer cette configuration à
   `openai-whisper` sur les mêmes audios, avec la même taille de modèle.

@@ -5,6 +5,23 @@
 main est toujours stable. Chaque tâche = une issue, une branche courte, une PR,
 une relecture par l'autre, une fusion en squash. Personne ne commite directement sur main.
 
+## Installer le projet
+
+    git clone https://github.com/MelyOps/sayli.git && cd sayli
+    python3.11 -m venv .venv
+    source .venv/bin/activate
+    pip install -r requirements.txt -r requirements-dev.txt
+    pip install -e .
+    pre-commit install
+
+Toujours `python3.11`, jamais `python3` : sur un Ubuntu récent, `python3` peut être la 3.13 ou la 3.14.
+
+## Fusionner
+
+La fusion est bloquée tant qu'il manque une approbation de l'autre (Approve, pas Comment)
+ou que les checks `lint-et-tests` et `gitleaks` ne sont pas verts. L'autrice fusionne
+en squash. Un commit poussé après l'approbation l'annule : il faut réapprouver.
+
 ## Nommer sa branche
 
 type/nom-court : feat/, fix/, docs/, test/, build/, ci/, chore/, data/.
@@ -38,7 +55,7 @@ Co-authored-by: pseudo <id+pseudo@users.noreply.github.com>
 1. git status : aucun fichier inattendu.
 2. pre-commit run --all-files
 3. pytest -q
-4. Remplir le modèle de PR, et glisser sa carte dans In Review.
+4. Remplir le modèle de PR.
 
 ## La relecture
 
@@ -49,7 +66,10 @@ Co-authored-by: pseudo <id+pseudo@users.noreply.github.com>
 ## Dépannage
 
 - Premier pre-commit run très long : il installe gitleaks (quelques minutes).
-- end-of-file-fixer ou trailing-whitespace en Failed : ils ont corrigé les fichiers, relancer.
+- end-of-file-fixer ou trailing-whitespace en Failed : ils ont corrigé le fichier.
+  Refaire git add sur le fichier, puis relancer git commit.
+- nano s'ouvre pendant un git merge : Ctrl+X, puis Entrée (le message par défaut convient).
+- Une PR Dependabot de ruff est rouge : ruff doit changer aussi dans .pre-commit-config.yaml.
 - « don't commit to branch » : vous êtes sur main, faire git switch -c type/nom puis recommiter.
 - « This branch is out-of-date » sur une PR : bouton Update branch.
 - gh « not logged in » : relancer gh auth login.
