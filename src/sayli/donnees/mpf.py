@@ -7,6 +7,7 @@ Le CSV produit reste dans data/ : aucun énoncé MPF ne va dans Git.
 import argparse
 import csv
 import re
+import tempfile
 from pathlib import Path
 
 COLONNES = ("source", "fichier", "id", "locuteur", "debut", "fin", "texte")
@@ -31,11 +32,40 @@ def nettoyer(texte: str) -> str | None:
     return texte or None
 
 
+RE_ENTETE = re.compile(r'(Object class = "TextGrid"[ \t]*\r?\n)(?![ \t]*\r?\n)')
+
+
+def lire_texte(chemin: Path) -> str:
+    """Lit un TextGrid en UTF-8 ou en UTF-16 (avec ou sans BOM)."""
+    brut = chemin.read_bytes()
+    if brut.startswith((b"\xff\xfe", b"\xfe\xff")) or b"\x00" in brut[:200]:
+        return brut.decode("utf-16")
+    try:
+        return brut.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        return brut.decode("latin-1")
+
+
+def ajouter_ligne_vide(texte: str) -> str:
+    """Ajoute la ligne vide attendue par praatio après « Object class », si elle manque."""
+    return RE_ENTETE.sub(lambda m: m.group(1) + "\n", texte, count=1)
+
+
 def lire_textgrid(chemin: Path) -> list[dict[str, str]]:
-    """Une ligne par énoncé gardé, toutes tiers de locuteurs confondues."""
+    """Une ligne par énoncé gardé, toutes tiers de locuteurs confondues.
+
+    Un fichier vide donne une liste vide. Le fichier d'origine n'est jamais modifié :
+    la version corrigée est écrite dans une copie temporaire, effacée ensuite.
+    """
     from praatio import textgrid  # importé ici : seul ce script en a besoin
 
-    tg = textgrid.openTextgrid(str(chemin), includeEmptyIntervals=False)
+    texte = lire_texte(chemin)
+    if not texte.strip():
+        return []
+    with tempfile.TemporaryDirectory() as dossier:
+        copie = Path(dossier) / "copie.TextGrid"
+        copie.write_text(ajouter_ligne_vide(texte), encoding="utf-8")
+        tg = textgrid.openTextgrid(str(copie), includeEmptyIntervals=False)
     enonces: list[dict[str, str]] = []
     for nom_tier in tg.tierNames:
         if nom_tier.strip().lower() in TIERS_IGNORES:
@@ -69,8 +99,16 @@ def main() -> None:
 
     fichiers = sorted(args.entree.rglob("*.TextGrid"))
     enonces: list[dict[str, str]] = []
+    vides = erreurs = 0
     for chemin in fichiers:
-        enonces += lire_textgrid(chemin)
+        try:
+            lus = lire_textgrid(chemin)
+        except Exception:  # un fichier abîmé ne doit pas tout arrêter
+            erreurs += 1
+            continue
+        if not lus and not lire_texte(chemin).strip():
+            vides += 1
+        enonces += lus
 
     args.sortie.parent.mkdir(parents=True, exist_ok=True)
     with args.sortie.open("w", encoding="utf-8", newline="") as f:
@@ -79,7 +117,8 @@ def main() -> None:
         ecrivain.writerows(enonces)
 
     locuteurs = {e["locuteur"] for e in enonces}
-    print(f"{len(fichiers)} fichiers, {len(enonces)} énoncés gardés, {len(locuteurs)} locuteurs")
+    print(f"{len(fichiers)} fichiers : {vides} vides, {erreurs} en erreur")
+    print(f"{len(enonces)} énoncés gardés, {len(locuteurs)} locuteurs")
     print(f"Écrit dans {args.sortie}")
 
 

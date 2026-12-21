@@ -85,3 +85,50 @@ def test_lire_textgrid(tmp_path):
     assert [e["texte"] for e in enonces] == ["tu viens ce soir"]
     assert enonces[0]["locuteur"] == "exemple_LOC1"
     assert enonces[0]["debut"] == "0.000"
+
+
+def test_sans_ligne_vide_apres_object_class(tmp_path):
+    pytest.importorskip("praatio")
+    from sayli.donnees.mpf import lire_textgrid
+
+    fichier = tmp_path / "colle.TextGrid"
+    texte = TEXTGRID.replace('Object class = "TextGrid"\n\n', 'Object class = "TextGrid"\n')
+    fichier.write_text(texte, encoding="utf-8")
+    assert [e["texte"] for e in lire_textgrid(fichier)] == ["tu viens ce soir"]
+    assert fichier.read_text(encoding="utf-8") == texte  # l'original n'est pas modifié
+
+
+def test_utf16(tmp_path):
+    pytest.importorskip("praatio")
+    from sayli.donnees.mpf import lire_textgrid
+
+    fichier = tmp_path / "utf16.TextGrid"
+    fichier.write_text(TEXTGRID, encoding="utf-16")
+    assert [e["texte"] for e in lire_textgrid(fichier)] == ["tu viens ce soir"]
+
+
+def test_fichier_vide(tmp_path):
+    from sayli.donnees.mpf import lire_textgrid
+
+    fichier = tmp_path / "vide.TextGrid"
+    fichier.write_text("", encoding="utf-8")
+    assert lire_textgrid(fichier) == []
+
+
+def test_main_ne_plante_pas(tmp_path, monkeypatch, capsys):
+    pytest.importorskip("praatio")
+    import sys
+
+    from sayli.donnees import mpf
+
+    entree = tmp_path / "mpf"
+    entree.mkdir()
+    (entree / "bon.TextGrid").write_text(TEXTGRID, encoding="utf-8")
+    (entree / "vide.TextGrid").write_text("", encoding="utf-8")
+    (entree / "abime.TextGrid").write_text("pas un textgrid", encoding="utf-8")
+    sortie = tmp_path / "mpf.csv"
+    monkeypatch.setattr(sys, "argv", ["mpf", "--entree", str(entree), "--sortie", str(sortie)])
+    mpf.main()
+    affiche = capsys.readouterr().out
+    assert "3 fichiers : 1 vides, 1 en erreur" in affiche
+    assert "1 énoncés gardés" in affiche
