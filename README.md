@@ -29,7 +29,7 @@ Aucune donnée n'est stockée dans ce dépôt : elles restent dans `data/`, sur 
 
 | Source | Usage | Licence |
 | --- | --- | --- |
-| MIAM (partie LORIA) | entraînement | CC BY-SA 4.0 |
+| MIAM (partie LORIA) | entraînement | CC BY-SA 4.0 (fiche : aussi NC), usage non commercial |
 | Consignes relues à la main | entraînement | les nôtres |
 | DailyDialog, traduit | entraînement du challenger | CC BY-NC-SA 4.0 |
 | MPF (Multicultural Paris French) v4.1 | test en oral réel | CC BY-NC-SA 4.0 |
