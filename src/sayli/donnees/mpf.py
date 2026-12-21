@@ -117,7 +117,8 @@ def main() -> None:
         ecrivain.writerows(enonces)
 
     locuteurs = {e["locuteur"] for e in enonces}
-    print(f"{len(fichiers)} fichiers : {vides} vides, {erreurs} en erreur")
+    lus_ok = len(fichiers) - vides - erreurs
+    print(f"{lus_ok} lus, {vides} vides, {erreurs} en erreur")
     print(f"{len(enonces)} énoncés gardés, {len(locuteurs)} locuteurs")
     print(f"Écrit dans {args.sortie}")
 

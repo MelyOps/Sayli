@@ -130,5 +130,22 @@ def test_main_ne_plante_pas(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(sys, "argv", ["mpf", "--entree", str(entree), "--sortie", str(sortie)])
     mpf.main()
     affiche = capsys.readouterr().out
-    assert "3 fichiers : 1 vides, 1 en erreur" in affiche
-    assert "1 énoncés gardés" in affiche
+    assert "1 lus, 1 vides, 1 en erreur" in affiche
+    assert "1 énoncés gardés, 1 locuteurs" in affiche
+
+
+def test_tier_commentaire_ignore(tmp_path):
+    pytest.importorskip("praatio")
+    from sayli.donnees.mpf import lire_textgrid
+
+    # Texte inventé : la tier « Commentaire » ne doit jamais sortir dans le CSV.
+    texte = TEXTGRID.replace('name = "Silences"', 'name = "Commentaire"').replace(
+        'text = "silence"', 'text = "note de transcription inventée"'
+    )
+    fichier = tmp_path / "commentaire.TextGrid"
+    fichier.write_text(texte, encoding="utf-8")
+
+    enonces = lire_textgrid(fichier)
+
+    assert [e["texte"] for e in enonces] == ["tu viens ce soir"]
+    assert {e["locuteur"] for e in enonces} == {"commentaire_LOC1"}
