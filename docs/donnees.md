@@ -1,0 +1,47 @@
+# Données de Sayli
+
+Aucune donnée n'est dans ce dépôt. Chaque jeu est téléchargé à la main par l'équipe
+et reste dans `data/` (ignoré par Git), sur nos postes. Ce fichier dit d'où vient chaque
+jeu, sous quelle licence, et à quoi il sert.
+
+## Les jeux
+
+| Jeu | Usage | Licence | Source | Dans `data/` |
+| --- | --- | --- | --- | --- |
+| MIAM, partie LORIA | entraînement | CC BY-SA 4.0 (étiquette HF) ; la fiche mentionne aussi NC, on applique la plus stricte : usage non commercial | <https://huggingface.co/datasets/PierreColombo/miam> (configuration loria) | `data/miam/` |
+| Consignes relues (397) | entraînement | les nôtres | équipe Sayli | `data/consignes/` |
+| DailyDialog, traduit | entraînement du challenger | CC BY-NC-SA 4.0 | texte anglais <https://huggingface.co/datasets/roskoN/dailydialog> (copie de <http://yanran.li/dailydialog>), traduit en français par l'équipe (outil à préciser) | `data/dailydialog/` |
+| MPF v4.1 | test en oral réel | CC BY-NC-SA 4.0 | <https://doi.org/10.82270/mpf/v4.1> | `data/mpf/` |
+| ding-01 (DinG annoté), v0.4 | test en oral réel | CC BY 4.0 | <https://doi.org/10.5281/zenodo.15537425> | `data/ding/` |
+| CFPP2000, 6 entretiens | test en oral réel | Accès libre sur Cocoon, licence non affichée lors de nos vérifications (notices indisponibles) : par prudence, usage recherche et enseignement uniquement, aucune redistribution. À revérifier après le 4 janvier. | Cocoon (collection Corpus de Français Parlé Parisien des années 2000), site officiel <http://cfpp2000.univ-paris3.fr/> | `data/cfpp/` |
+| Common Voice Spontaneous | test en oral réel (bonus) | CC0 | <https://commonvoice.mozilla.org> | `data/common_voice/` |
+| Nos audios (15 + 15) | test de Whisper | les nôtres, jamais publiés | équipe Sayli | `data/audios_*/` |
+| Phrases vécues (jeu dev et jeu scellé) | réglage et gate | les nôtres, jamais publiés | équipe Sayli | `data/` |
+
+## Citations
+
+- CFPP2000 : Branca-Rosoff S., Fleury S., Lefeuvre F., Pires M., 2012, Discours sur la ville.
+  Présentation du Corpus de Français Parlé Parisien des années 2000 (CFPP2000).
+
+## Ce qu'on s'interdit
+
+- Aucun extrait de MPF, de CFPP ou d'un autre corpus de vraies personnes dans le dépôt,
+  les slides, la vidéo ou les posts. Les tests du code utilisent des phrases inventées.
+- Aucun nom de locuteur dans le projet. Les identifiants de locuteurs servent seulement
+  à séparer le jeu de test par personne.
+- CFPP : on exclut les locuteurs mineurs et les tours de parole qui se chevauchent.
+- Common Voice : on ne repartage rien et on ne cherche jamais à identifier qui parle.
+- Licences NC (MPF, DailyDialog, MIAM) : usage non commercial uniquement, c'est le cas de Sayli.
+- DailyDialog traduit : œuvre dérivée sous CC BY-NC-SA 4.0, jamais publiée.
+- CFPP2000 : aucune licence de partage, chacune le télécharge elle-même.
+- Nos audios et nos phrases vécues ne quittent jamais nos postes, et ne sont jamais
+  envoyés à une IA.
+
+## Les scripts
+
+| Script | Entrée | Sortie (hors Git) |
+| --- | --- | --- |
+| `python -m sayli.donnees.ding` | `data/ding/ding-01/data/ding1/` | `data/interim/ding.csv` |
+| `python -m sayli.donnees.mpf` | `data/mpf/` | `data/interim/mpf.csv` |
+| `python -m sayli.voix.wer data/audios_xxx` | audios + `reference.tsv` | `data/resultats/` |
+| `python -m sayli.evaluation.kappa a.csv b.csv` | deux fichiers d'annotation | affichage seulement |
