@@ -97,6 +97,18 @@ Décisions du 8 décembre 2026.
 - **Infrastructure.** Utiliser Azure for Students pour la démo, avec un
   budget de 20 $ par mois et des alertes à 50 % et 90 %. Les ressources
   seront déclarées dans Terraform.
+- **Déploiement par OIDC (T34, 23 décembre 2026).** GitHub Actions se connecte à
+  Azure sans aucun secret longue durée : GitHub fournit un jeton signé de quelques
+  minutes, qu'Azure n'accepte que pour le sujet
+  `repo:MelyOps/Sayli:environment:production` (identité managée + credential
+  fédéré). Les 3 secrets GitHub (client, tenant, abonnement) sont des identifiants,
+  pas des mots de passe. L'identité n'a le rôle Contributor que sur la Container
+  App. Le déploiement est manuel (`workflow_dispatch`) et passe par l'environnement
+  protégé `production`. La Container App passe à 1 vCPU et 2 Gio de mémoire pour
+  Whisper `small` (décision T29). L'état Terraform reste local pour la démo : une
+  seule personne applique, et un backend distant (compte de stockage) serait une
+  ressource de plus à sécuriser et à payer. Le `terraform apply` se fera de jour,
+  au jour 5, après un `terraform plan` relu.
 
 ## Docker et transcription
 

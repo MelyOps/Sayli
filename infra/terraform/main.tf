@@ -35,9 +35,14 @@ resource "azurerm_container_app" "sayli" {
     container {
       name   = "sayli"
       image  = var.image
-      cpu    = 0.25
-      memory = "0.5Gi"
+      cpu    = 1.0
+      memory = "2Gi" # Whisper small (décision T29)
     }
+  }
+
+  # L'image est mise à jour par le workflow deploy.yml : Terraform ne la remet pas en arrière.
+  lifecycle {
+    ignore_changes = [template[0].container[0].image]
   }
 
   ingress {
