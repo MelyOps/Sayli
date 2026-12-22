@@ -1,48 +1,112 @@
-# Guide d'annotation Sayli (v0)
+# Guide d'annotation Sayli (v1)
 
 Une étiquette par phrase : question, consigne, info ou hors_categorie.
 On annote la phrase telle qu'elle est dite à la personne, sans imaginer ce qu'il y a derrière.
 
-## Ordre de décision (on s'arrête à la première règle qui s'applique)
+Tous les exemples de ce guide sont inventés.
 
-1. Inaudible ou incompréhensible (xx, (xxx), phrase coupée sans sens) : hors_categorie.
-2. Réaction sans contenu et sans demande (« Ouais. », « Hum. », « Ah bon ? »,
-   « D'accord. », « Ah ouais. ») : hors_categorie.
-   Une phrase courte qui demande quelque chose reste une consigne ou une question
-   (« Viens. », « Laisse tomber. », « Tu pars ? »).
-3. Discours rapporté (après « il m'a dit », « ils me font », « je leur fais ») : info,
-   même si la phrase rapportée est une question ou un ordre.
-4. Finit par « ? » : question. Une demande polie avec « ? » (« Tu peux fermer ? »)
-   est une question.
-5. Demande d'agir adressée à la personne (impératif, « faut », « il faut », « tu dois »,
-   « vous devez », « n'oublie pas ») : consigne. Une heure ou une dose ne change rien.
-6. Sinon : info.
+## Mesure de l'accord
 
-## Exemples
+- Annotation croisée à l'aveugle de 50 phrases (10 DinG, 40 MPF, 42 locuteurs),
+  le 22 décembre 2026, avec le guide v0.
+- Kappa de Cohen : 0,44 (accord brut 64 %), soit un accord modéré.
+- 18 désaccords :
+
+  | Désaccord | Nombre |
+  | --- | --- |
+  | info / hors_categorie | 11 |
+  | question / hors_categorie | 3 |
+  | question / info | 3 |
+  | info / consigne | 1 |
+
+- La frontière info / hors_categorie est la principale difficulté : la v1 la précise
+  (règles a, b et c ci-dessous).
+- L'étiquette de consensus a été décidée à deux. Le fichier reste hors Git.
+
+## La méthode pour trancher (v1)
+
+Se poser les questions dans cet ordre, et s'arrêter dès qu'on a une réponse.
+
+a. Incompréhensible, trop coupée, ou impossible à comprendre sans un contexte
+   extérieur (les règles d'un jeu, une situation qu'on ne connaît pas) ?
+   → hors_categorie.
+
+b. Décousue : hésitations, répétitions, idée qui change en cours de route, au point
+   qu'on ne peut pas résumer en quelques mots ce qui est dit
+   (« Ben non mais attends euh le machin là bref tu vois quoi ») ? → hors_categorie.
+
+c. Seulement une réaction, sans demande ni information (« Ah ouais, carrément »,
+   « Comme tu veux », « Ok merci », « Super ! ») ? → hors_categorie.
+
+d. Discours rapporté : la personne répète ce que quelqu'un d'autre a dit, même si
+   c'est une question ou un ordre (« Il a dit qu'il viendrait à huit heures »,
+   « Ma mère m'a dit ramène le pain ») ? → info.
+
+e. On attend une réponse ou une confirmation, même sans « ? » (« Ça veut dire quoi »,
+   « C'est bon pour toi, hein », « Dis-moi si tu viens ») ? → question.
+   - En langage familier, une affirmation dite à la personne en face pour vérifier
+     (« Je pensais que tu finissais tard aujourd'hui ») demande une confirmation
+     → question.
+   - Une question claire suivie d'un bout inaudible ou d'un « bon ben » reste une
+     question (« Il reste du café ? Bon ben (xxx) »).
+
+f. On demande une action, maintenant ou pour la prochaine fois (« Ferme la porte »,
+   « Fallait réserver avant », « Faudra prévenir la prochaine fois ») ? → consigne.
+
+g. Sinon (on affirme, explique, raconte, décrit, et on peut le résumer) → info.
+
+**Exception** : une demande polie en forme de question (« Vous pouvez fermer la
+fenêtre ? ») → consigne, comme dans les tests de comportement
+(`tests/comportement/pieges.csv`).
+
+### Exemples
 
 | Phrase | Étiquette | Règle |
 | --- | --- | --- |
-| C'était bien ce jour-là xx. | hors_categorie | 1 |
-| Ouais. | hors_categorie | 2 |
-| Ah bon ? | hors_categorie | 2 |
-| Il m'a fait on rentre comment. | info | 3 |
-| Ma mère m'a dit ramène le pain. | info | 3 |
-| Tu peux me passer le sel ? | question | 4 |
-| Tu pars quand ? | question | 4 |
-| Tu sais où sont mes clés ? | question | 4 |
-| Tu dois prendre ton médicament avant 12 h ? | question | 4 |
-| Prends le médicament avant 12 h. | consigne | 5 |
-| Faut être là avant 9 h pour pas rater le train. | consigne | 5 |
-| Laisse tomber. | consigne | 5 |
-| Viens. | consigne | 5 |
-| Le magasin ferme à 19 h. | info | 6 |
-| Il fait froid ici. | info | 6 |
-| Moi je préfère le foot. | info | 6 |
+| Ben non mais attends euh le machin là bref tu vois quoi. | hors_categorie | b |
+| Ah ouais, carrément. | hors_categorie | c |
+| Ok merci. | hors_categorie | c |
+| Il a dit qu'il viendrait à huit heures. | info | d |
+| Ma mère m'a dit ramène le pain. | info | d |
+| Ça veut dire quoi | question | e |
+| C'est bon pour toi, hein. | question | e |
+| Dis-moi si tu viens. | question | e |
+| Je pensais que tu finissais tard aujourd'hui. | question | e |
+| Il reste du café ? Bon ben (xxx) | question | e |
+| Ferme la porte. | consigne | f |
+| Fallait réserver avant. | consigne | f |
+| Faudra prévenir la prochaine fois. | consigne | f |
+| Vous pouvez fermer la fenêtre ? | consigne | exception |
+| Le magasin ferme à 19 h. | info | g |
+
+## Passages inaudibles (xxx)
+
+(xxx) ne suffit pas pour mettre hors_categorie. On classe l'intention si elle reste
+claire SANS contexte extérieur :
+
+| Phrase | Étiquette | Pourquoi |
+| --- | --- | --- |
+| Tu peux me passer le (xxx) ? | question | la demande reste claire |
+| Le bus était (xxx) en retard. | info | l'information reste claire |
+| Faut que (xxx) le truc. | hors_categorie | on ne sait pas ce qui est demandé |
+| Une phrase sur les règles d'un jeu qu'on ne connaît pas, avec (xxx) | hors_categorie | il faut un contexte extérieur |
+
+## Points de vigilance
+
+- **Annoncer un essai** : on applique la méthode normalement.
+  « Un, deux, un, deux, on m'entend ? » est une question ;
+  « Je fais un essai du son » est une info.
+- **Indications de transcription** (« [rires] », « [bruit de fond] »,
+  « [discussion en anglais] ») → hors_categorie : ce n'est pas une phrase prononcée.
+- **Fragment compréhensible comme correction ou précision** : « Ma voisine, plutôt »
+  → info.
+- **Remarque sur la situation** : « Tu me fais rire, toi » → info.
+- **Formule d'accord seule** : « Si tu veux », « Comme vous voulez » → hors_categorie.
 
 ## Phrases sans ponctuation
 
 Si un corpus n'a pas de ponctuation, ajouter « ? » à la fin quand la phrase est
-clairement une question à l'oral, puis suivre l'ordre de décision.
+clairement une question à l'oral, puis suivre la méthode pour trancher.
 
 ## Nettoyage MPF, avant d'annoter
 
@@ -56,9 +120,20 @@ clairement une question à l'oral, puis suivre l'ordre de décision.
 ## Méthode
 
 - À l'aveugle : on ne regarde jamais la prédiction du modèle avant d'avoir annoté.
-- Les 50 premières phrases sont annotées par les deux, chacune de son côté.
-  On calcule le kappa, on discute les désaccords, on corrige ce guide (v1),
-  puis on se partage le reste.
+- Les 50 premières phrases ont été annotées par les deux, chacune de son côté
+  (voir « Mesure de l'accord »). Les désaccords ont donné cette v1 ; le reste
+  est partagé entre les deux.
 - Le jeu de test est séparé par locuteur, avec 2 à 3 phrases au maximum par personne.
 - En cas d'hésitation : on note la règle hésitante dans une colonne commentaire,
   on ne devine pas.
+
+## Mémo
+
+- **q** = on attend une réponse ou une confirmation.
+- **c** = on demande une action, maintenant ou pour la prochaine fois.
+- **i** = on transmet une information, un récit, une parole rapportée ou une pensée
+  qu'on peut résumer.
+- **h** = réaction sans contenu, phrase trop coupée, décousue, ou qui demande un
+  contexte extérieur.
+
+En cas de doute : chercher ce que la personne essaie de FAIRE avec sa phrase.

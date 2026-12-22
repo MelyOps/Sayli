@@ -63,6 +63,15 @@ Décisions du 8 décembre 2026.
   annotées indépendamment avant de rédiger la v1 du guide.
   Le discours rapporté qui transmet une consigne fait partie des cas à
   examiner lors de cette révision.
+- **Guide d'annotation v1** (22 décembre 2026). Kappa de Cohen de 0,44 sur les
+  50 phrases annotées à l'aveugle (accord modéré). La frontière
+  `info` / `hors_categorie`, source de la plupart des désaccords, est précisée.
+  Nouvelles règles : une phrase qui demande un contexte extérieur ou qui est
+  trop décousue pour être résumée va en `hors_categorie` ; une affirmation
+  familière dite pour vérifier est une `question` ; une demande d'action pour
+  la prochaine fois est une `consigne`. Le discours rapporté est examiné avant
+  la question : il reste une `info`. Cette méthode en sept questions remplace
+  les six règles du guide v0. Détails dans `docs/guide_annotation.md`.
 
 ## Produit et cloud
 
@@ -78,7 +87,8 @@ Décisions du 8 décembre 2026.
   Pas maintenant, Répéter. Info : Compris, Merci, Répéter.
 - **Tutoiement** détecté dans la phrase ; par défaut, vouvoiement.
 - **Découpage** : pauses de Whisper et . ? ! ; pas de coupure après M., Mme, Dr. ;
-  « … » ne coupe pas ; un morceau de 2 mots ou moins est rattaché au suivant.
+  « … » ne coupe pas. Chaque phrase fait sa carte, même courte comme « Attends. »
+  ou « Stop ! » : ces mots doivent rester visibles pour une personne sourde.
 - **Réponses sous forme de boutons.** Les propositions suivent des règles.
   La personne décide si elle veut utiliser une réponse proposée.
 - **Démo cloud.** Limiter le cloud à l’image applicative, à une démo avec
