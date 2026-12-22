@@ -10,7 +10,7 @@ jeu, sous quelle licence, et à quoi il sert.
 | --- | --- | --- | --- | --- |
 | MIAM, partie LORIA | entraînement | CC BY-SA 4.0 (étiquette HF) ; la fiche mentionne aussi NC, on applique la plus stricte : usage non commercial | <https://huggingface.co/datasets/PierreColombo/miam> (configuration loria) | `data/miam/` |
 | Consignes relues (397) | entraînement | les nôtres | équipe Sayli | `data/consignes/` |
-| DailyDialog, traduit | entraînement du challenger | CC BY-NC-SA 4.0 | texte anglais <https://huggingface.co/datasets/roskoN/dailydialog> (copie de <http://yanran.li/dailydialog>), traduit en français par l'équipe (outil à préciser) | `data/dailydialog/` |
+| DailyDialog, traduit | entraînement du challenger | CC BY-NC-SA 4.0 | texte anglais <https://huggingface.co/datasets/roskoN/dailydialog> (copie de <http://yanran.li/dailydialog>), traduit en français par l'équipe avec l'API DeepL (offre gratuite) | `data/dailydialog/` |
 | MPF v4.1 | test en oral réel | CC BY-NC-SA 4.0 | <https://doi.org/10.82270/mpf/v4.1> | `data/mpf/` |
 | ding-01 (DinG annoté), v0.4 | test en oral réel | CC BY 4.0 | <https://doi.org/10.5281/zenodo.15537425> | `data/ding/` |
 | CFPP2000, 6 entretiens | test en oral réel | Accès libre sur Cocoon, licence non affichée lors de nos vérifications (notices indisponibles) : par prudence, usage recherche et enseignement uniquement, aucune redistribution. À revérifier après le 4 janvier. | Cocoon (collection Corpus de Français Parlé Parisien des années 2000), site officiel <http://cfpp2000.univ-paris3.fr/> | `data/cfpp/` |
