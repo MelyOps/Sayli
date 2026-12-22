@@ -241,3 +241,10 @@ models/
 *.pkl
 .env
 .env.*
+
+# Terraform : état et secrets jamais dans Git (le .terraform.lock.hcl, lui, est versionné)
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+crash.log
