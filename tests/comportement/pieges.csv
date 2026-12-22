@@ -1,0 +1,30 @@
+id,texte,attendu,piege
+p01,Tu as pris ton écharpe ?,question,question sans mot interrogatif (règle 4)
+p02,On mange où ce midi ?,question,mot interrogatif à la fin (règle 4)
+p03,Tu préfères du thé ou du café ?,question,question « X ou Y » (règle 4)
+p04,"Tu veux le rouge, le bleu ?",question,« X ou Y » sans « ou » (règle 4)
+p05,"Il fait doux aujourd'hui, non ?",question,"question tag « …, non ? » (règle 4)"
+p06,Votre ticket de caisse ?,question,question sans verbe (règle 4)
+p07,Tu sais si la pharmacie est ouverte ?,question,question indirecte avec « si » (règle 4)
+p08,"Le train a du retard, tu veux qu'on prenne un café ?",question,info + question dans la même phrase (règle 4)
+p09,T'as vu mes lunettes ?,question,oral familier « t'as… ? » (règle 4)
+p10,Avez-vous déjà rempli le dossier d'inscription ?,question,vouvoiement formel (règle 4)
+p11,Vous pouvez fermer la porte derrière vous ?,question,consigne polie en forme de question : la règle 4 la classe en question
+p12,Ferme la fenêtre de la cuisine.,consigne,impératif simple (règle 5)
+p13,Recule.,consigne,un seul mot qui demande d'agir (règles 2 et 5)
+p14,Il faut que tu signes en bas de la page.,consigne,« il faut que… » (règle 5)
+p15,"Touche pas au four, il est chaud.",consigne,négation sans « ne » (règle 5)
+p16,Prenez deux comprimés le matin et un le soir.,consigne,dose et chiffres : ne changent rien (règle 5)
+p17,Range tes affaires et mets ton manteau.,consigne,deux actions à la suite (règle 5)
+p18,"Asseyez-vous ici, s'il vous plaît.",consigne,consigne avec « s'il vous plaît » (règle 5)
+p19,"Bouge-toi, on va rater le bus.",consigne,tutoiement familier (règle 5)
+p20,Le train de 18 h a vingt minutes de retard.,info,horaire et retard (règle 6)
+p21,La consultation coûte trente euros.,info,prix (règle 6)
+p22,Le guichet ferme à midi le samedi.,info,ressemble à une consigne mais n'en est pas une (règle 6)
+p23,Y'a plus de pain à la boulangerie.,info,négative familière « y'a plus de… » (règle 6)
+p24,Ma sœur m'a dit qu'elle arrivait demain.,info,discours rapporté (règle 3)
+p25,Le train en provenance de Nantes entre en gare voie trois.,info,annonce officielle (règle 6)
+p26,Il fait super beau aujourd'hui !,info,exclamation avec du contenu (règle 6)
+p27,Ben genre il pleut depuis ce matin.,info,"très familière « ben », « genre » (règle 6)"
+p28,La mairie de Rennes est fermée cette semaine.,info,nom de lieu (règle 6)
+p29,Ta prise de sang est revenue normale.,info,"info sur la santé, inventée (règle 6)"
