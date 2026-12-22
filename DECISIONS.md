@@ -109,9 +109,11 @@ Décisions du 8 décembre 2026.
   | Réglage | WER | WER sens | Rappel du « ? » | Secondes par audio |
   | --- | --- | --- | --- | --- |
   | small, sans VAD | 0,543 | 0,477 | 0,83 | 4,05 |
-  | small, avec VAD | 0,512 | 0,439 | 0,67 | — |
+  | small, avec VAD | 0,512 | 0,439 | 0,67 | 3,64 |
   | medium, sans VAD | 0,378 | 0,326 | 0,67 | 6,18 |
-  | medium, avec VAD | 0,449 | — | 0,50 | — |
+  | medium, avec VAD | 0,449 | 0,371 | 0,50 | 11,93 * |
+
+  \* Premier lancement de `medium`, chargement du modèle inclus : temps surestimé.
 
   Décision : pas de VAD, car elle fait perdre des questions. `small` sans VAD pour
   la démo cloud : il est rapide et tient en mémoire. `medium` sans VAD en option
