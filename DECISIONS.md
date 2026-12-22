@@ -100,6 +100,27 @@ Décisions du 8 décembre 2026.
   Mesurer le temps de transcription, le taux d’erreur sur les mots (WER)
   et les erreurs qui affectent la détection des questions et des consignes.
   Le choix pourra évoluer selon les résultats.
+- **Réglages de Whisper (T29, 22 décembre 2026).** Comparaison sur 15 audios
+  (5 au calme, 5 avec du bruit, 5 loin du téléphone), dont 6 questions de référence.
+  Tous les essais sont faits sans contexte (`condition_on_previous_text` désactivé).
+  Le « WER sens » compare après avoir mis les nombres en chiffres et écrit l’oral
+  familier en entier (« chais pas » devient « je sais pas »).
+
+  | Réglage | WER | WER sens | Rappel du « ? » | Secondes par audio |
+  | --- | --- | --- | --- | --- |
+  | small, sans VAD | 0,543 | 0,477 | 0,83 | 4,05 |
+  | small, avec VAD | 0,512 | 0,439 | 0,67 | 3,64 |
+  | medium, sans VAD | 0,378 | 0,326 | 0,67 | 6,18 |
+  | medium, avec VAD | 0,449 | 0,371 | 0,50 | 11,93 * |
+
+  \* Premier lancement de `medium`, chargement du modèle inclus : temps surestimé.
+
+  Décision : pas de VAD, car elle fait perdre des questions. `small` sans VAD pour
+  la démo cloud : il est rapide et tient en mémoire. `medium` sans VAD en option
+  qualité sur PC. Pour le proposer dans le cloud, la Container App devra avoir plus
+  de mémoire : la T25 (Terraform) est à revoir au jour 6.
+  Limites : 15 audios d’une seule voix ; une question d’écart n’est pas significative ;
+  la condition « loin » reste mauvaise quel que soit le réglage.
 
 ## Documentation
 
