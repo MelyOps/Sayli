@@ -91,6 +91,13 @@ Décisions du 8 décembre 2026.
   ou « Stop ! » : ces mots doivent rester visibles pour une personne sourde.
 - **Réponses sous forme de boutons.** Les propositions suivent des règles.
   La personne décide si elle veut utiliser une réponse proposée.
+- **Garder (T32, 23 décembre 2026).** Les cartes gardées restent sur l'appareil, dans
+  un fichier JSON lisible par la seule personne (droits 0600), jamais sur un serveur :
+  ce sont des phrases de sa vie privée. On ne garde que le texte, l'étiquette et la
+  date, jamais l'audio, qui contient la voix d'autres personnes. Les cartes sont
+  effacées au bout de 7 jours : assez pour retrouver un rendez-vous ou une consigne
+  de la semaine, pas plus (paramètre `JOURS_CONSERVATION`). La personne peut aussi
+  supprimer une carte ou tout effacer. Limite assumée : le fichier n'est pas chiffré.
 - **Démo cloud.** Limiter le cloud à l’image applicative, à une démo avec
   des phrases de test et aux métriques. Les données, les audios et les notes
   restent en local.
