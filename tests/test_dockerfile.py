@@ -1,0 +1,83 @@
+"""Vérifie le durcissement du Dockerfile en lisant son texte (sans lancer Docker)."""
+
+import re
+from pathlib import Path
+
+RACINE = Path(__file__).resolve().parent.parent
+
+
+def instructions() -> list[tuple[str, str]]:
+    """(INSTRUCTION, arguments), lignes continuées par « \\ » recollées, commentaires ignorés."""
+    texte = (RACINE / "Dockerfile").read_text(encoding="utf-8")
+    texte = re.sub(r"\\\n", " ", texte)
+    resultat = []
+    for ligne in texte.splitlines():
+        ligne = ligne.strip()
+        if not ligne or ligne.startswith("#"):
+            continue
+        mot, _, reste = ligne.partition(" ")
+        resultat.append((mot.upper(), reste.strip()))
+    return resultat
+
+
+def arguments(nom: str) -> list[str]:
+    return [args for mot, args in instructions() if mot == nom]
+
+
+def test_chaque_from_est_epingle_par_digest():
+    froms = arguments("FROM")
+    assert len(froms) == 2, "build en 2 étapes attendu"
+    for args in froms:
+        assert re.search(r"@sha256:[0-9a-f]{64}\b", args), args
+
+
+def test_derniere_instruction_user_nest_pas_root():
+    users = arguments("USER")
+    assert users, "aucune instruction USER"
+    assert users[-1].split(":")[0] not in {"root", "0"}
+
+
+def test_utilisateur_uid_10001():
+    run = " ".join(arguments("RUN"))
+    assert "--uid 10001" in run
+    assert arguments("USER")[-1] == "sayli"
+
+
+def test_aucun_copy_de_data():
+    for mot, args in instructions():
+        if mot in {"COPY", "ADD"}:
+            sources = [a for a in args.split() if not a.startswith("--")][:-1]
+            assert not any(s.lstrip("./").startswith("data") for s in sources), args
+
+
+def test_pip_sans_cache():
+    installs = [args for args in arguments("RUN") if "pip" in args and " install " in args]
+    assert installs
+    for args in installs:
+        assert "--no-cache-dir" in args, args
+
+
+def test_paquets_systeme_a_jour_et_listes_nettoyees():
+    run = " ".join(arguments("RUN"))
+    assert "apt-get upgrade -y" in run
+    assert "rm -rf /var/lib/apt/lists/*" in run
+
+
+def test_etape_finale_copie_seulement_venv_et_code():
+    texte = (RACINE / "Dockerfile").read_text(encoding="utf-8")
+    finale = texte.split("\nFROM ")[-1]
+    copies = re.findall(r"^COPY (.+)$", finale, flags=re.MULTILINE)
+    assert copies == ["--from=build /opt/venv /opt/venv", "pyproject.toml ./", "src/ src/"]
+
+
+def test_pip_setuptools_wheel_retires_avant_user():
+    texte = (RACINE / "Dockerfile").read_text(encoding="utf-8")
+    finale = texte.split("\nFROM ")[-1]
+    ligne = "RUN /usr/local/bin/python -m pip uninstall -y pip setuptools wheel"
+    assert ligne in finale
+    assert finale.index(ligne) < finale.index("\nUSER sayli")
+
+
+def test_dockerignore_exclut_egg_info_partout():
+    lignes = (RACINE / ".dockerignore").read_text(encoding="utf-8").splitlines()
+    assert "**/*.egg-info" in lignes
