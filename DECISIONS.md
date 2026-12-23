@@ -195,6 +195,12 @@ Décisions du 8 décembre 2026.
   seule personne applique, et un backend distant (compte de stockage) serait une
   ressource de plus à sécuriser et à payer. Le `terraform apply` se fera de jour,
   au jour 5, après un `terraform plan` relu.
+- **Environnement GitHub `production` protégé (23 décembre 2026).** Un
+  déploiement attend l'accord d'une relectrice : MelyOps ou yasmine-chikh.
+  `prevent_self_review` est activé : celle qui lance le déploiement ne peut pas
+  l'approuver elle-même. `can_admins_bypass` est désactivé : même une
+  administratrice ne peut pas sauter cette étape. Le déploiement n'est autorisé que
+  depuis la branche `main`. Configuré par l'API GitHub et vérifié avec `gh api`.
 
 ## Docker et transcription
 
@@ -233,6 +239,12 @@ Décisions du 8 décembre 2026.
   Ce workflow n'est pas un check obligatoire : avec son
   filtre de chemins, une PR qui ne touche pas l'image ne le déclenche pas, et elle
   resterait bloquée.
+- **Dependabot limité aux correctifs de Python 3.11 (23 décembre 2026).** Pour
+  l'image Docker, Dependabot ne propose plus que les nouveaux digests et les
+  correctifs 3.11.x : les versions mineures et majeures de Python sont ignorées.
+  Tout le projet, la CI et les dépendances sont testés en Python 3.11 ; passer à une
+  nouvelle version mineure du langage est une décision d'équipe, pas une mise à jour
+  automatique.
 - **Transcription.** Démarrer la v1 avec `faster-whisper` et le modèle `small`
   pour la transcription locale sur CPU. Comparer cette configuration à
   `openai-whisper` sur les mêmes audios, avec la même taille de modèle.
