@@ -54,8 +54,8 @@ Décisions du 8 décembre 2026.
 - **Jeu DEV.** Les 50 premières phrases vécues servent à analyser les erreurs
   et à améliorer le classifieur.
 - **Jeu scellé.** Les 60 phrases finales, 30 rédigées et annotées par chacune,
-  restent à part. Leur score sert à décider si le nouveau modèle peut remplacer
-  le modèle actuel. Les erreurs individuelles ne sont pas examinées pour ajuster
+  restent à part. Il ne s'ouvre qu'une seule fois, sur le modèle final (voir la
+  gate, T33). Les erreurs individuelles ne sont pas examinées pour ajuster
   le modèle.
 - **Annotation.** Appliquer les six règles du guide v0 dans l’ordre et
   attribuer une seule étiquette : `question`, `consigne`, `info` ou
@@ -72,6 +72,25 @@ Décisions du 8 décembre 2026.
   la prochaine fois est une `consigne`. Le discours rapporté est examiné avant
   la question : il reste une `info`. Cette méthode en sept questions remplace
   les six règles du guide v0. Détails dans `docs/guide_annotation.md`.
+- **Gate champion / challenger (T33, 23 décembre 2026, fixée avant tout
+  entraînement).** Un nouveau modèle (challenger) ne remplace le modèle actuel
+  (champion) que si les deux conditions sont réunies :
+  1. sa macro-F1 dépasse celle du champion d'au moins 0,05. Sur 50 phrases, une
+     seule phrase fait déjà bouger la macro-F1 de plusieurs points : la marge
+     évite de promouvoir un modèle meilleur par hasard ;
+  2. son rappel des questions ne baisse jamais : rater une question est l'erreur
+     la plus grave pour Sayli.
+
+  La décision se prend sur le jeu de DEV (le consensus des 50 phrases annotées).
+  Le jeu scellé ne s'ouvre qu'une seule fois, sur le modèle final, à la fin du
+  projet ; le script refuse de l'ouvrir une deuxième fois. Les modèles sont
+  exportés avec leur empreinte SHA-256, vérifiée avant chaque chargement.
+
+  Le marqueur `scelle_ouvert.json` est local (dans `data/`, hors Git) : il évite
+  une ouverture par erreur. Chacune ouvre son jeu scellé une seule fois, sur son PC,
+  avec le même modèle final ; le SHA du modèle dans les deux résumés committés
+  (`docs/resultats/`) le prouve. Les scores des phrases vécues et des phrases
+  rédigées par IA sont donnés à part, avec leur nombre de phrases.
 
 ## Produit et cloud
 
