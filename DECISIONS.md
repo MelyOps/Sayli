@@ -91,6 +91,33 @@ Décisions du 8 décembre 2026.
   avec le même modèle final ; le SHA du modèle dans les deux résumés committés
   (`docs/resultats/`) le prouve. Les scores des phrases vécues et des phrases
   rédigées par IA sont donnés à part, avec leur nombre de phrases.
+- **Entraînement du classifieur (T36, 23 décembre 2026).**
+  - **Données.** Le champion apprend sur MIAM (partie LORIA) et les consignes relues.
+    Le challenger apprend sur les mêmes données, plus DailyDialog traduit (T35).
+    Un texte présent deux fois n'est gardé qu'une fois. S'il a deux étiquettes
+    différentes, il est écarté : une même phrase ne peut donc pas être à la fois en
+    entraînement et en validation.
+  - **Correspondance MIAM (proposée, aucune n'existait).** `ask` devient
+    `question`, `inform` devient `info`. Les réactions sans contenu (`ack`, `yes`,
+    `no`, `greet`, `quit`, `kindAtt`) deviennent `hors_categorie`, comme la règle c
+    du guide v1. Les actes propres au jeu sérieux de LORIA (`find_mold`,
+    `inform_job`, `next_step`…), ainsi que `help`, `reqRep` et `other`, sont
+    écartés : ils peuvent être des questions comme des informations, et on ne
+    devine pas.
+  - **Modèle.** TF-IDF sur les mots (1 à 2 mots) et sur les caractères (`char_wb`,
+    2 à 5), avec `sublinear_tf`, puis une régression logistique
+    (`class_weight="balanced"`, `max_iter=2000`). Le modèle est simple, rapide sur
+    CPU et lisible : c'est la baseline.
+  - **Validation.** 20 % des phrases, découpage stratifié, graine 2026.
+  - **Suivi.** MLflow en local (`sqlite:///mlflow.db`, artefacts dans `mlruns/`,
+    télémétrie coupée). Le modèle est enregistré sous `sayli-classifieur`, et le
+    premier reçoit l'alias `champion`. Il est aussi exporté dans
+    `models/<jeu>/` avec son SHA-256, pour la gate.
+  - **Évaluation.** `--test-oral` mesure le modèle sur le jeu de DEV (consensus).
+    Le script refuse tout fichier de `data/scelle/` et n'affiche aucune phrase.
+  - **Limite.** Les scores de validation viennent du même type de données que
+    l'entraînement, donc de l'écrit propre. Seul l'oral réel (`--test-oral`)
+    compte pour la gate.
 
 ## Produit et cloud
 
