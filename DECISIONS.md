@@ -47,6 +47,23 @@ Décisions du 8 décembre 2026.
   Le dossier `data/` est exclu du dépôt Git et de l’image Docker.
 - **Entraînement.** MIAM (partie LORIA), les 397 consignes relues, et DailyDialog
   traduit pour le challenger. Little Questions et MASSIVE sont écartés.
+- **DailyDialog traduit (T35, 23 décembre 2026).** Trois choix de correspondance
+  entre les actes de DailyDialog et nos étiquettes :
+  1. `inform` devient `info`, `question` devient `question`, `directive` devient
+     `consigne`, sauf une directive qui finit par « ? » : elle devient `question`,
+     comme le ferait le guide d'annotation sur sa forme ;
+  2. `commissive` est écarté : une promesse (« Je t'appelle demain ») n'entre dans
+     aucune de nos 4 catégories ;
+  3. on ne garde que les répliques d'une seule phrase : une réplique de plusieurs
+     phrases mélange souvent plusieurs actes, avec une seule étiquette.
+
+  Le sous-ensemble est équilibré : au plus n/3 phrases par étiquette (n = 2000,
+  graine 2026). DailyDialog n'a pas de `hors_categorie`. Un texte vu avec deux
+  étiquettes différentes est écarté. Le texte anglais vient d'une version figée de
+  `roskoN/dailydialog`. Il est traduit par l'API DeepL (offre gratuite), et la clé
+  reste dans une variable d'environnement. Un cache évite de traduire deux fois la
+  même phrase. Limite : une traduction ressemble à de l'écrit propre, pas à l'oral.
+  On évalue donc toujours sur l'oral réel (le consensus).
 - **Sources et licences** : détaillées dans `docs/donnees.md`.
 
 ## Évaluation
