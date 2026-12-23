@@ -81,3 +81,11 @@ def test_pip_setuptools_wheel_retires_avant_user():
 def test_dockerignore_exclut_egg_info_partout():
     lignes = (RACINE / ".dockerignore").read_text(encoding="utf-8").splitlines()
     assert "**/*.egg-info" in lignes
+
+
+def test_cmd_lance_l_api_sur_le_port_de_terraform():
+    """Le port 8000 est celui de target_port dans infra/terraform/main.tf."""
+    assert arguments("CMD")[-1] == (
+        '["uvicorn", "sayli.api.app:app", "--host", "0.0.0.0", "--port", "8000"]'
+    )
+    assert "target_port      = 8000" in (RACINE / "infra/terraform/main.tf").read_text()

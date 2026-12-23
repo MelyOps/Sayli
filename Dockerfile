@@ -45,4 +45,4 @@ RUN /usr/local/bin/python -m pip uninstall -y pip setuptools wheel
 
 USER sayli
 
-CMD ["python", "-c", "import sayli; print('sayli ok')"]
+CMD ["uvicorn", "sayli.api.app:app", "--host", "0.0.0.0", "--port", "8000"]

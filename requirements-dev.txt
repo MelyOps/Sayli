@@ -1,4 +1,7 @@
 deepl==2.2.0
+httpx==0.29.0
 pre-commit==4.7.0
 ruff==0.17.8
 pytest==9.2.0
+pyyaml==6.0.5
+mlflow==3.18.1

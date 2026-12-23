@@ -108,6 +108,33 @@ Décisions du 8 décembre 2026.
   avec le même modèle final ; le SHA du modèle dans les deux résumés committés
   (`docs/resultats/`) le prouve. Les scores des phrases vécues et des phrases
   rédigées par IA sont donnés à part, avec leur nombre de phrases.
+- **Entraînement du classifieur (T36, 23 décembre 2026).**
+  - **Données.** Le champion apprend sur MIAM (partie LORIA) et les consignes relues.
+    Le challenger apprend sur les mêmes données, plus DailyDialog traduit (T35).
+    Un texte présent deux fois n'est gardé qu'une fois. S'il a deux étiquettes
+    différentes, il est écarté : une même phrase ne peut donc pas être à la fois en
+    entraînement et en validation.
+  - **Correspondance MIAM (proposée, aucune n'existait).** `ask` devient
+    `question`, `inform` devient `info`. Les réactions sans contenu (`ack`, `yes`,
+    `no`, `greet`, `quit`, `kindAtt`) deviennent `hors_categorie`, comme la règle c
+    du guide v1. Les actes propres au jeu sérieux de LORIA (`find_mold`,
+    `inform_job`, `next_step`…), ainsi que `help`, `reqRep` et `other`, sont
+    écartés : ils peuvent être des questions comme des informations, et on ne
+    devine pas.
+  - **Modèle.** TF-IDF sur les mots (1 à 2 mots) et sur les caractères (`char_wb`,
+    2 à 5), avec `sublinear_tf`, puis une régression logistique
+    (`class_weight="balanced"`, `max_iter=2000`). Le modèle est simple, rapide sur
+    CPU et lisible : c'est la baseline.
+  - **Validation.** 20 % des phrases, découpage stratifié, graine 2026.
+  - **Suivi.** MLflow en local (`sqlite:///mlflow.db`, artefacts dans `mlruns/`,
+    télémétrie coupée). Le modèle est enregistré sous `sayli-classifieur`, et le
+    premier reçoit l'alias `champion`. Il est aussi exporté dans
+    `models/<jeu>/` avec son SHA-256, pour la gate.
+  - **Évaluation.** `--test-oral` mesure le modèle sur le jeu de DEV (consensus).
+    Le script refuse tout fichier de `data/scelle/` et n'affiche aucune phrase.
+  - **Limite.** Les scores de validation viennent du même type de données que
+    l'entraînement, donc de l'écrit propre. Seul l'oral réel (`--test-oral`)
+    compte pour la gate.
 
 ## Produit et cloud
 
@@ -134,12 +161,57 @@ Décisions du 8 décembre 2026.
   effacées au bout de 7 jours : assez pour retrouver un rendez-vous ou une consigne
   de la semaine, pas plus (paramètre `JOURS_CONSERVATION`). La personne peut aussi
   supprimer une carte ou tout effacer. Limite assumée : le fichier n'est pas chiffré.
+- **API et page web (T37, 23 décembre 2026).** FastAPI assemble les briques existantes,
+  sans les réécrire : découpage en cartes, règles des boutons, Garder, chargement du
+  modèle vérifié par SHA-256.
+  - *Routes.* `GET /sante` pour la Container App, `POST /analyser` (texte) et
+    `POST /transcrire` (audio) rendent une liste de cartes `{texte, etiquette, boutons}`.
+    Le texte d'une carte est celui de la transcription, tel quel : heures, dates et doses
+    ne sont jamais réécrites. Un bouton ne fait qu'afficher en très grand la réponse
+    choisie par la personne ; « Autre… » lui laisse écrire la sienne.
+  - *Audio.* Limites : 10 Mo et 2 minutes. On lit au plus 10 Mo + 1 octet, donc un
+    fichier trop gros n'est jamais décodé. L'audio est décodé en mémoire (`io.BytesIO`),
+    sans fichier temporaire, puis oublié ; ni l'audio ni le texte ne sont écrits dans les
+    logs. Whisper suit la décision T29 : `small`, sans VAD, sans contexte, en français
+    (`medium` possible sur PC avec `SAYLI_WHISPER_MODELE`). Il n'est chargé qu'à la
+    première transcription. Limite : la durée n'est connue qu'après décodage, car les
+    enregistrements du navigateur (WebM) n'indiquent pas leur durée ; 10 Mo bornent la
+    mémoire utilisée.
+  - *Classification.* Le modèle exporté si `SAYLI_MODELE` donne son dossier. Si son
+    empreinte ne correspond pas, l'API refuse de démarrer. Sinon, une règle provisoire,
+    nommée comme telle dans le code : « ? » final -> question, sinon info. Elle ne
+    reconnaît pas les consignes : elle ne sert qu'en attendant le modèle de la T36.
+  - *Garder dans l'API.* Actif seulement si `SAYLI_GARDER` donne le chemin du fichier.
+    Sur un PC, la personne choisit où ses cartes sont gardées ; dans le cloud, la
+    variable n'est pas définie, donc rien n'est gardé sur un serveur.
+  - *Page.* Gros caractères, texte presque noir sur blanc, focus très visible, tout au
+    clavier, lien d'évitement, zone `aria-live="polite"` pour les nouvelles cartes,
+    réponse en très grand dans une fenêtre `<dialog>` (Échap pour fermer). Le texte est
+    inséré avec `textContent`, jamais comme du HTML, et une politique CSP n'autorise que
+    les fichiers du site. Un champ texte permet d'essayer sans micro. Sayli vise les
+    bases du RGAA, sans prétendre à une conformité ; le contrôle automatique viendra au
+    jour 5.
+  - *Image.* La CMD lance `uvicorn` sur le port 8000, celui de Terraform. Le modèle
+    Whisper n'est pas dans l'image : il est téléchargé au premier appel. Il faudra le
+    mettre dans l'image ou sur un volume (`SAYLI_WHISPER_DOSSIER`) avant la démo cloud.
 - **Démo cloud.** Limiter le cloud à l’image applicative, à une démo avec
   des phrases de test et aux métriques. Les données, les audios et les notes
   restent en local.
 - **Infrastructure.** Utiliser Azure for Students pour la démo, avec un
   budget de 20 $ par mois et des alertes à 50 % et 90 %. Les ressources
   seront déclarées dans Terraform.
+- **Déploiement par OIDC (T34, 23 décembre 2026).** GitHub Actions se connecte à
+  Azure sans aucun secret longue durée : GitHub fournit un jeton signé de quelques
+  minutes, qu'Azure n'accepte que pour le sujet
+  `repo:MelyOps/Sayli:environment:production` (identité managée + credential
+  fédéré). Les 3 secrets GitHub (client, tenant, abonnement) sont des identifiants,
+  pas des mots de passe. L'identité n'a le rôle Contributor que sur la Container
+  App. Le déploiement est manuel (`workflow_dispatch`) et passe par l'environnement
+  protégé `production`. La Container App passe à 1 vCPU et 2 Gio de mémoire pour
+  Whisper `small` (décision T29). L'état Terraform reste local pour la démo : une
+  seule personne applique, et un backend distant (compte de stockage) serait une
+  ressource de plus à sécuriser et à payer. Le `terraform apply` se fera de jour,
+  au jour 5, après un `terraform plan` relu.
 
 ## Docker et transcription
 
@@ -157,6 +229,27 @@ Décisions du 8 décembre 2026.
   Les 53 failles HIGH du système n'ont aucun correctif publié dans Debian 13 au
   23 décembre 2026 (0 avec `--ignore-unfixed`). Prochaine étape possible : une base
   distroless ou une Docker Hardened Image.
+- **Publication de l'image sur GHCR (T31, 23 décembre 2026).** L'image est publiée
+  sur GitHub Container Registry (`ghcr.io/melyops/sayli`, en minuscules car GHCR
+  refuse les majuscules) : c'est gratuit pour un dépôt public, le paquet est lié au
+  dépôt, et il n'y a aucun secret à gérer, car la CI se connecte avec le
+  `GITHUB_TOKEN` temporaire du workflow. Seul le job de publication a le droit
+  `packages: write`, et il ne tourne jamais sur une pull request. L'image est
+  scannée par Trivy **avant** d'être poussée : une image qui a une faille connue ne
+  doit jamais atteindre le registre, même quelques minutes. Le scan bloque seulement
+  sur les failles CRITICAL qui ont un correctif : les 53 HIGH du système n'ont aucun
+  correctif publié dans Debian 13 (voir la PR #77), donc bloquer sur les HIGH
+  empêcherait toute livraison sans rien corriger. Les HIGH restent affichées dans un
+  rapport non bloquant. Tags : SHA court du commit (celui que `deploy.yml` déploie),
+  version sur les tags `v*`, et `latest` seulement sur main. L'image poussée porte
+  sa provenance et son SBOM. Toutes les actions sont épinglées par SHA complet :
+  le 19 mars 2026, 76 des 77 tags de `aquasecurity/trivy-action` ont été réécrits
+  vers du code qui volait les secrets de CI, et un binaire Trivy v0.69.4 malveillant
+  a été publié (avis GHSA-69fq-xp46-6x23). Un SHA ne peut pas être déplacé, un tag
+  si. Pour la même raison, la version du binaire Trivy est fixée (v0.70.0).
+  Ce workflow n'est pas un check obligatoire : avec son
+  filtre de chemins, une PR qui ne touche pas l'image ne le déclenche pas, et elle
+  resterait bloquée.
 - **Transcription.** Démarrer la v1 avec `faster-whisper` et le modèle `small`
   pour la transcription locale sur CPU. Comparer cette configuration à
   `openai-whisper` sur les mêmes audios, avec la même taille de modèle.

@@ -1,7 +1,10 @@
 # Dépendances de Sayli (versions figées)
+fastapi==0.165.2
 faster-whisper==1.2.1
 huggingface_hub==2.7.0
 jiwer==4.0.0
 joblib==1.6.0
 praatio==6.2.2
+python-multipart==0.0.34
 scikit-learn==1.9.1
+uvicorn==0.57.0
