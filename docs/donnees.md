@@ -43,5 +43,6 @@ jeu, sous quelle licence, et à quoi il sert.
 | --- | --- | --- |
 | `python -m sayli.donnees.ding` | `data/ding/ding-01/data/ding1/` | `data/interim/ding.csv` |
 | `python -m sayli.donnees.mpf` | `data/mpf/` | `data/interim/mpf.csv` |
+| `python -m sayli.modele.entrainer --jeu champion` (ou `challenger`, option `--test-oral data/annotation/consensus.csv`) | `data/miam/*.csv`, `data/consignes/consignes.csv`, et `data/dailydialog/dailydialog_fr.csv` pour le challenger | `models/<jeu>/`, `mlflow.db`, `mlruns/` |
 | `python -m sayli.voix.wer data/audios_xxx` | audios + `reference.tsv` | `data/resultats/` |
 | `python -m sayli.evaluation.kappa a.csv b.csv` | deux fichiers d'annotation | affichage seulement |
