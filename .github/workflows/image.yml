@@ -1,0 +1,145 @@
+name: image
+
+# Construit l'image Docker, la scanne avec Trivy, puis seulement si le scan passe,
+# la publie sur GHCR (sur main et sur les tags v*). Sur une pull request : build et
+# scan, jamais de push. Ce workflow n'est PAS un check obligatoire du ruleset :
+# avec un filtre de chemins, une PR qui ne le déclenche pas resterait bloquée.
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - Dockerfile
+      - "src/**"
+      - requirements.txt
+      - .dockerignore
+      - .github/workflows/image.yml
+  push:
+    branches: [main]
+    tags: ["v*"] # les filtres de chemins ne s'appliquent pas aux tags
+    paths:
+      - Dockerfile
+      - "src/**"
+      - requirements.txt
+      - .dockerignore
+      - .github/workflows/image.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: image-${{ github.ref }}
+  # Valeur fixe : avec une expression ${{ }}, Checkov 3.4.15 ignore tout le fichier.
+  # false : une publication sur main n'est jamais coupée en plein push.
+  cancel-in-progress: false
+
+env:
+  # GHCR refuse les majuscules : le nom est écrit en minuscules, en dur.
+  IMAGE: ghcr.io/melyops/sayli
+
+jobs:
+  build-scan:
+    name: build-scan
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Métadonnées (labels OCI)
+        id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: ${{ env.IMAGE }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/MelyOps/Sayli
+
+      # 1. Construire en local (load), sans provenance ni SBOM, sans rien pousser.
+      - name: Construire l'image à scanner
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          load: true
+          push: false
+          provenance: false
+          sbom: false
+          tags: ${{ env.IMAGE }}:scan
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      # 2. Bloquant : une faille CRITICAL qui a un correctif fait échouer la CI.
+      - name: Trivy, CRITICAL corrigeables (bloquant)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: image
+          image-ref: ${{ env.IMAGE }}:scan
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+          # Binaire Trivy fixé explicitement : c'est la valeur par défaut de trivy-action
+          # v0.36.0 (action.yaml au SHA épinglé). Ni « latest » ni une version compromise
+          # (v0.69.4, avis GHSA-69fq-xp46-6x23).
+          version: v0.70.0
+
+      # 3. Rapport seulement : les HIGH sont suivies, pas bloquantes.
+      - name: Trivy, HIGH (rapport, non bloquant)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: image
+          image-ref: ${{ env.IMAGE }}:scan
+          severity: HIGH
+          exit-code: "0"
+          skip-setup-trivy: true # réutilise le binaire v0.70.0 installé juste avant
+
+  publier:
+    name: publier
+    needs: build-scan
+    # Jamais sur une pull request : seulement main et les tags v*.
+    if: >-
+      github.event_name != 'pull_request' &&
+      (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Métadonnées (tags et labels OCI)
+        id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: ${{ env.IMAGE }}
+          # SHA court sans préfixe (format attendu par deploy.yml), semver sur les tags v*,
+          # latest seulement sur main.
+          tags: |
+            type=sha,prefix=,format=short
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=raw,value=latest,enable={{is_default_branch}}
+          labels: |
+            org.opencontainers.image.source=https://github.com/MelyOps/Sayli
+
+      - name: Connexion à GHCR (GITHUB_TOKEN)
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # 4. Même cache que le build scanné : les couches poussées sont celles scannées.
+      - name: Publier l'image (provenance et SBOM)
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          push: true
+          provenance: mode=max
+          sbom: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
