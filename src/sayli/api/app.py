@@ -1,0 +1,183 @@
+"""L'API de Sayli : un texte ou un audio devient des cartes avec leurs boutons.
+
+Lancer en local : uvicorn sayli.api.app:app --reload, puis ouvrir http://127.0.0.1:8000.
+
+Sayli ne répond jamais à la place de la personne : chaque carte vient avec des boutons,
+et c'est la personne qui choisit. Le texte d'une carte est celui de la transcription,
+tel quel : les heures, les dates et les doses ne sont jamais réécrites.
+
+Rien de ce que dit la personne n'est écrit dans les logs : ni l'audio, ni le texte.
+"""
+
+import os
+from collections.abc import Callable
+from pathlib import Path
+from typing import Literal
+
+from fastapi import FastAPI, File, HTTPException, Request, UploadFile
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
+
+from sayli.api.voix import FREQUENCE, AudioIllisible, Whisper
+from sayli.modele.export import charger
+from sayli.produit import garder as stockage
+from sayli.produit.boutons import boutons
+from sayli.produit.decoupage import Segment, decouper
+from sayli.produit.garder import ETIQUETTES
+
+STATIQUE = Path(__file__).parent / "static"
+TAILLE_MAX = 10 * 1024 * 1024  # 10 Mo
+DUREE_MAX = 120  # secondes
+LONGUEUR_MAX_TEXTE = 5000  # caractères envoyés à /analyser
+
+Etiquette = Literal["question", "consigne", "info", "hors_categorie"]
+Classeur = Callable[[list[str]], list[str]]
+
+
+def regle_provisoire_point_d_interrogation(textes: list[str]) -> list[str]:
+    """RÈGLE PROVISOIRE, en attendant le modèle entraîné (T36).
+
+    Un « ? » final -> question, sinon info. Elle ne reconnaît ni les consignes,
+    ni les questions sans « ? ». Elle ne sert que si SAYLI_MODELE n'est pas défini.
+    """
+    return ["question" if t.rstrip().endswith("?") else "info" for t in textes]
+
+
+def classeur_depuis_environnement() -> Classeur:
+    """Le modèle exporté (SHA-256 vérifié avant chargement) si SAYLI_MODELE est défini.
+
+    Si le dossier est absent ou si le fichier a été modifié, l'API refuse de démarrer :
+    mieux vaut pas d'API qu'une API qui classe avec un modèle inconnu.
+    """
+    dossier = os.environ.get("SAYLI_MODELE")
+    if not dossier:
+        return regle_provisoire_point_d_interrogation
+    modele = charger(Path(dossier))
+    return lambda textes: list(modele.predict(textes))
+
+
+class Demande(BaseModel):
+    texte: str = Field(min_length=1, max_length=LONGUEUR_MAX_TEXTE)
+
+
+class CarteRendue(BaseModel):
+    texte: str
+    etiquette: Etiquette
+    boutons: list[str]
+
+
+class CarteAGarder(BaseModel):
+    texte: str = Field(min_length=1, max_length=LONGUEUR_MAX_TEXTE)
+    etiquette: Etiquette
+
+
+class CarteGardee(CarteAGarder):
+    id: str
+    date: str
+
+
+def creer_app(
+    whisper: Whisper | None = None,
+    classer: Classeur | None = None,
+    garder_actif: bool | None = None,
+) -> FastAPI:
+    """Fabrique l'application. Les tests passent un faux Whisper et un faux classeur.
+
+    Garder n'est actif que si SAYLI_GARDER donne le chemin du fichier : sur un PC, la
+    personne choisit où ses cartes sont gardées ; dans le cloud, rien n'est gardé.
+    """
+    application = FastAPI(title="Sayli", version="0.1.0")
+    application.state.whisper = whisper or Whisper()
+    application.state.classer = classer or classeur_depuis_environnement()
+    if garder_actif is None:
+        garder_actif = bool(os.environ.get("SAYLI_GARDER"))
+    application.state.garder_actif = garder_actif
+
+    @application.middleware("http")
+    async def entetes_de_securite(request: Request, suite):
+        reponse = await suite(request)
+        reponse.headers.setdefault("X-Content-Type-Options", "nosniff")
+        reponse.headers.setdefault("Referrer-Policy", "no-referrer")
+        reponse.headers.setdefault("Cache-Control", "no-store")
+        if request.url.path == "/" or request.url.path.startswith("/static/"):
+            reponse.headers.setdefault(
+                "Content-Security-Policy",
+                "default-src 'self'; img-src 'self' data:; frame-ancestors 'none'",
+            )
+        return reponse
+
+    def en_cartes(segments: list[Segment]) -> list[CarteRendue]:
+        cartes = decouper(segments)
+        etiquettes = application.state.classer([c.texte for c in cartes])
+        rendues = []
+        for carte, etiquette in zip(cartes, etiquettes, strict=True):
+            if etiquette not in ETIQUETTES:
+                raise HTTPException(500, "Le modèle a renvoyé une étiquette inconnue.")
+            rendues.append(
+                CarteRendue(
+                    texte=carte.texte, etiquette=etiquette, boutons=boutons(etiquette, carte.texte)
+                )
+            )
+        return rendues
+
+    @application.get("/sante")
+    def sante() -> dict[str, str]:
+        return {"statut": "ok"}
+
+    @application.post("/analyser")
+    def analyser(demande: Demande) -> list[CarteRendue]:
+        return en_cartes([Segment(0.0, 0.0, demande.texte)])
+
+    @application.post("/transcrire")
+    def transcrire(fichier: UploadFile = File(...)) -> list[CarteRendue]:  # noqa: B008
+        # On lit un octet de plus que la limite : s'il existe, le fichier est trop gros.
+        audio = fichier.file.read(TAILLE_MAX + 1)
+        if len(audio) > TAILLE_MAX:
+            raise HTTPException(413, "Fichier trop gros : 10 Mo au maximum.")
+        if not audio:
+            raise HTTPException(400, "Fichier vide.")
+        try:
+            echantillons = application.state.whisper.decoder(audio)
+        except AudioIllisible:
+            raise HTTPException(400, "Audio illisible.") from None
+        finally:
+            del audio
+        if len(echantillons) / FREQUENCE > DUREE_MAX:
+            raise HTTPException(413, "Audio trop long : 2 minutes au maximum.")
+        return en_cartes(application.state.whisper.transcrire(echantillons))
+
+    def verifier_garder() -> None:
+        if not application.state.garder_actif:
+            raise HTTPException(404, "Garder n'est pas activé (variable SAYLI_GARDER).")
+
+    @application.get("/garder")
+    def cartes_gardees() -> list[CarteGardee]:
+        verifier_garder()
+        return [CarteGardee(**c) for c in stockage.lister()]
+
+    @application.post("/garder", status_code=201)
+    def garder_carte(carte: CarteAGarder) -> dict[str, str]:
+        verifier_garder()
+        return {"id": stockage.garder(carte.texte, carte.etiquette)}
+
+    @application.delete("/garder/{id_carte}", status_code=204)
+    def supprimer_carte(id_carte: str) -> None:
+        verifier_garder()
+        if not stockage.supprimer(id_carte):
+            raise HTTPException(404, "Carte introuvable.")
+
+    @application.delete("/garder", status_code=204)
+    def tout_effacer() -> None:
+        verifier_garder()
+        stockage.tout_effacer()
+
+    @application.get("/", include_in_schema=False)
+    def page() -> FileResponse:
+        return FileResponse(STATIQUE / "index.html")
+
+    application.mount("/static", StaticFiles(directory=STATIQUE), name="static")
+    return application
+
+
+app = creer_app()

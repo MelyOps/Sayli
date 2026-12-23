@@ -1,0 +1,347 @@
+"""API de Sayli : client de test FastAPI, faux Whisper, faux modèle, phrases inventées.
+
+Aucun appel réseau et aucun vrai modèle : Whisper est remplacé par FauxWhisper,
+et le classifieur par la règle provisoire ou par FauxModele.
+"""
+
+import io
+import logging
+import wave
+
+import numpy as np
+import pytest
+from fastapi.testclient import TestClient
+
+from sayli.api import app as module_app
+from sayli.api.app import (
+    DUREE_MAX,
+    TAILLE_MAX,
+    creer_app,
+    regle_provisoire_point_d_interrogation,
+)
+from sayli.api.voix import FREQUENCE, AudioIllisible, Whisper
+from sayli.modele.export import EmpreinteInvalide, exporter
+from sayli.produit.decoupage import Segment
+
+PHRASES_INVENTEES = [
+    Segment(0.0, 1.5, "Le rendez-vous chez le dentiste est mardi à 14h30."),
+    Segment(1.6, 3.0, "Tu prends du thé ou du café ?"),
+]
+
+
+class FauxWhisper:
+    """Décode n'importe quels octets en `secondes` de silence et rend des segments fixes."""
+
+    def __init__(self, secondes=3.0, segments=PHRASES_INVENTEES):
+        self.secondes = secondes
+        self.segments = segments
+        self.audios_recus = []
+
+    def decoder(self, audio):
+        if audio.startswith(b"PAS_UN_AUDIO"):
+            raise AudioIllisible("Audio illisible.")
+        self.audios_recus.append(audio)
+        return np.zeros(int(self.secondes * FREQUENCE), dtype=np.float32)
+
+    def transcrire(self, echantillons):
+        return list(self.segments)
+
+
+class FauxModele:
+    """Un modèle exportable : « consigne » si la phrase commence par « Ferme », sinon « info »."""
+
+    def predict(self, textes):
+        return ["consigne" if t.startswith("Ferme") else "info" for t in textes]
+
+
+def client(**options):
+    options.setdefault("whisper", FauxWhisper())
+    options.setdefault("garder_actif", False)
+    return TestClient(creer_app(**options))
+
+
+def wav(secondes, frequence=8000):
+    """Un vrai fichier WAV de silence, fabriqué en mémoire."""
+    tampon = io.BytesIO()
+    with wave.open(tampon, "wb") as sortie:
+        sortie.setnchannels(1)
+        sortie.setsampwidth(2)
+        sortie.setframerate(frequence)
+        sortie.writeframes(b"\x00\x00" * int(secondes * frequence))
+    return tampon.getvalue()
+
+
+# --- /sante et la page ---
+
+
+def test_sante():
+    reponse = client().get("/sante")
+    assert reponse.status_code == 200
+    assert reponse.json() == {"statut": "ok"}
+
+
+def test_page_servie_sur_la_racine():
+    reponse = client().get("/")
+    assert reponse.status_code == 200
+    assert 'aria-live="polite"' in reponse.text
+    assert 'lang="fr"' in reponse.text
+    assert "Enregistrer" in reponse.text
+    assert "frame-ancestors 'none'" in reponse.headers["content-security-policy"]
+
+
+@pytest.mark.parametrize("fichier", ["app.js", "style.css"])
+def test_fichiers_de_la_page_servis(fichier):
+    assert client().get(f"/static/{fichier}").status_code == 200
+
+
+def test_page_sans_innerhtml():
+    """Le texte des cartes est inséré avec textContent : pas d'injection de HTML."""
+    assert "innerHTML" not in client().get("/static/app.js").text
+
+
+# --- /analyser ---
+
+
+def test_analyser_question_fermee():
+    reponse = client().post("/analyser", json={"texte": "Tu viens ce soir ?"})
+    assert reponse.status_code == 200
+    assert reponse.json() == [
+        {
+            "texte": "Tu viens ce soir ?",
+            "etiquette": "question",
+            "boutons": ["Oui", "Non", "Je ne sais pas", "Une minute", "Tu peux répéter ?"],
+        }
+    ]
+
+
+def test_analyser_plusieurs_phrases_une_carte_chacune():
+    texte = "Vous avez rendez-vous demain. Vous préférez le matin ou l'après-midi ?"
+    cartes = client().post("/analyser", json={"texte": texte}).json()
+    assert [c["texte"] for c in cartes] == [
+        "Vous avez rendez-vous demain.",
+        "Vous préférez le matin ou l'après-midi ?",
+    ]
+    assert [c["etiquette"] for c in cartes] == ["info", "question"]
+    assert cartes[0]["boutons"] == ["Compris", "Merci", "Vous pouvez répéter ?"]
+    assert cartes[1]["boutons"][:2] == ["Matin", "L'après-midi"]
+
+
+@pytest.mark.parametrize(
+    "phrase",
+    [
+        "Prenez 2 comprimés de 500 mg à 8h.",
+        "Le train part le 03/01 à 14h05.",
+        "Il faut 1,5 ml de sirop matin et soir.",
+        "Rendez-vous le jeudi 14 janvier à 9 h 30.",
+    ],
+)
+def test_heures_dates_et_doses_telles_quelles(phrase):
+    cartes = client().post("/analyser", json={"texte": phrase}).json()
+    assert [c["texte"] for c in cartes] == [phrase]
+
+
+def test_sayli_propose_des_boutons_sans_choisir():
+    """Chaque carte rend la liste des choix ; aucune réponse n'est choisie à sa place."""
+    for carte in client().post("/analyser", json={"texte": "Tu viens ce soir ?"}).json():
+        assert set(carte) == {"texte", "etiquette", "boutons"}
+        assert len(carte["boutons"]) >= 2
+
+
+@pytest.mark.parametrize("texte", ["", "a" * 5001])
+def test_analyser_refuse_texte_vide_ou_trop_long(texte):
+    assert client().post("/analyser", json={"texte": texte}).status_code == 422
+
+
+def test_regle_provisoire():
+    assert regle_provisoire_point_d_interrogation(["On y va ?", "Il pleut.", "Ferme la porte"]) == [
+        "question",
+        "info",
+        "info",
+    ]
+
+
+# --- Classification par le modèle exporté (SAYLI_MODELE) ---
+
+
+def test_modele_exporte_utilise_si_sayli_modele(tmp_path, monkeypatch):
+    exporter(FauxModele(), tmp_path / "modele")
+    monkeypatch.setenv("SAYLI_MODELE", str(tmp_path / "modele"))
+    cartes = client().post("/analyser", json={"texte": "Ferme la fenêtre. Il fait beau."}).json()
+    assert [c["etiquette"] for c in cartes] == ["consigne", "info"]
+    assert cartes[0]["boutons"][0] == "D'accord"
+
+
+def test_modele_modifie_api_refuse_de_demarrer(tmp_path, monkeypatch):
+    exporter(FauxModele(), tmp_path)
+    with (tmp_path / "modele.joblib").open("ab") as f:
+        f.write(b"\x00")
+    monkeypatch.setenv("SAYLI_MODELE", str(tmp_path))
+    with pytest.raises(EmpreinteInvalide):
+        creer_app(whisper=FauxWhisper())
+
+
+def test_etiquette_inconnue_du_modele_refusee():
+    test = TestClient(
+        creer_app(whisper=FauxWhisper(), classer=lambda t: ["salutation"] * len(t)),
+        raise_server_exceptions=False,
+    )
+    assert test.post("/analyser", json={"texte": "Bonjour."}).status_code == 500
+
+
+# --- /transcrire ---
+
+
+def test_transcrire_rend_les_cartes():
+    faux = FauxWhisper()
+    reponse = client(whisper=faux).post(
+        "/transcrire", files={"fichier": ("essai.webm", b"octets audio", "audio/webm")}
+    )
+    assert reponse.status_code == 200
+    cartes = reponse.json()
+    assert [c["texte"] for c in cartes] == [s.texte for s in PHRASES_INVENTEES]
+    assert [c["etiquette"] for c in cartes] == ["info", "question"]
+    assert cartes[1]["boutons"][:2] == ["Du thé", "Du café"]
+    assert faux.audios_recus == [b"octets audio"]
+
+
+def test_transcrire_refuse_fichier_trop_gros():
+    faux = FauxWhisper()
+    trop_gros = b"\x00" * (TAILLE_MAX + 1)
+    reponse = client(whisper=faux).post(
+        "/transcrire", files={"fichier": ("gros.wav", trop_gros, "audio/wav")}
+    )
+    assert reponse.status_code == 413
+    assert faux.audios_recus == []  # jamais décodé
+
+
+def test_transcrire_accepte_exactement_10_mo():
+    pile = b"\x00" * TAILLE_MAX
+    reponse = client().post("/transcrire", files={"fichier": ("pile.wav", pile, "audio/wav")})
+    assert reponse.status_code == 200
+
+
+def test_transcrire_refuse_audio_trop_long():
+    reponse = client(whisper=FauxWhisper(secondes=DUREE_MAX + 1)).post(
+        "/transcrire", files={"fichier": ("long.webm", b"audio", "audio/webm")}
+    )
+    assert reponse.status_code == 413
+    assert "2 minutes" in reponse.json()["detail"]
+
+
+def test_transcrire_refuse_audio_illisible_et_vide():
+    test = client()
+    illisible = test.post(
+        "/transcrire", files={"fichier": ("x.webm", b"PAS_UN_AUDIO", "audio/webm")}
+    )
+    vide = test.post("/transcrire", files={"fichier": ("x.webm", b"", "audio/webm")})
+    assert illisible.status_code == 400
+    assert vide.status_code == 400
+
+
+def test_transcrire_sans_fichier():
+    assert client().post("/transcrire").status_code == 422
+
+
+def test_ni_audio_ni_texte_dans_les_logs(caplog):
+    caplog.set_level(logging.DEBUG)
+    test = client()
+    test.post("/transcrire", files={"fichier": ("essai.webm", b"octets audio", "audio/webm")})
+    test.post("/analyser", json={"texte": "Tu viens ce soir ?"})
+    for phrase in [*(s.texte for s in PHRASES_INVENTEES), "Tu viens ce soir ?", "octets audio"]:
+        assert phrase not in caplog.text
+
+
+# --- Le vrai décodage (PyAV, sans modèle Whisper) ---
+
+
+def test_vrai_decodeur_en_memoire():
+    echantillons = Whisper().decoder(wav(1.0))
+    assert abs(len(echantillons) - FREQUENCE) < FREQUENCE * 0.01
+
+
+def test_vrai_decodeur_refuse_ce_qui_nest_pas_un_audio():
+    with pytest.raises(AudioIllisible):
+        Whisper().decoder(b"ceci n'est pas un audio")
+
+
+def test_audio_de_plus_de_2_minutes_refuse_avec_le_vrai_decodeur():
+    faux = FauxWhisper()
+    faux.decoder = Whisper().decoder
+    reponse = client(whisper=faux).post(
+        "/transcrire", files={"fichier": ("long.wav", wav(DUREE_MAX + 5), "audio/wav")}
+    )
+    assert reponse.status_code == 413
+
+
+def test_whisper_regle_t29(monkeypatch):
+    """small, sans VAD, sans contexte, en français : on vérifie les arguments passés."""
+    appels = {}
+
+    class FauxModeleWhisper:
+        def __init__(self, nom, **options):
+            appels["nom"] = nom
+            appels["options"] = options
+
+        def transcribe(self, audio, **options):
+            appels["transcribe"] = options
+            segment = type("S", (), {"start": 0.0, "end": 1.0, "text": " On y va ?"})
+            return iter([segment]), None
+
+    monkeypatch.delenv("SAYLI_WHISPER_MODELE", raising=False)
+    monkeypatch.setattr("faster_whisper.WhisperModel", FauxModeleWhisper)
+    segments = Whisper().transcrire(np.zeros(FREQUENCE, dtype=np.float32))
+    assert segments == [Segment(0.0, 1.0, " On y va ?")]
+    assert appels["nom"] == "small"
+    assert appels["options"]["device"] == "cpu"
+    assert appels["transcribe"] == {
+        "language": "fr",
+        "vad_filter": False,
+        "condition_on_previous_text": False,
+    }
+
+
+# --- Garder ---
+
+
+@pytest.fixture
+def client_garder(tmp_path, monkeypatch):
+    monkeypatch.setenv("SAYLI_GARDER", str(tmp_path / "garder.json"))
+    return TestClient(creer_app(whisper=FauxWhisper()))
+
+
+def test_garder_desactive_sans_sayli_garder(monkeypatch):
+    monkeypatch.delenv("SAYLI_GARDER", raising=False)
+    test = TestClient(creer_app(whisper=FauxWhisper()))
+    assert test.get("/garder").status_code == 404
+    reponse = test.post("/garder", json={"texte": "Il pleut.", "etiquette": "info"})
+    assert reponse.status_code == 404
+
+
+def test_garder_lister_supprimer(client_garder):
+    premiere = client_garder.post(
+        "/garder", json={"texte": "Le rendez-vous est jeudi à 14h.", "etiquette": "info"}
+    )
+    assert premiere.status_code == 201
+    client_garder.post("/garder", json={"texte": "Appelle le garage.", "etiquette": "consigne"})
+    cartes = client_garder.get("/garder").json()
+    assert [c["texte"] for c in cartes] == ["Appelle le garage.", "Le rendez-vous est jeudi à 14h."]
+    assert set(cartes[0]) == {"id", "texte", "etiquette", "date"}
+
+    assert client_garder.delete(f"/garder/{premiere.json()['id']}").status_code == 204
+    assert len(client_garder.get("/garder").json()) == 1
+    assert client_garder.delete("/garder/inconnu").status_code == 404
+
+
+def test_garder_tout_effacer(client_garder):
+    client_garder.post("/garder", json={"texte": "Il pleut.", "etiquette": "info"})
+    assert client_garder.delete("/garder").status_code == 204
+    assert client_garder.get("/garder").json() == []
+
+
+def test_garder_refuse_etiquette_inconnue(client_garder):
+    reponse = client_garder.post("/garder", json={"texte": "Salut.", "etiquette": "salutation"})
+    assert reponse.status_code == 422
+
+
+def test_application_par_defaut_importable():
+    assert module_app.app.title == "Sayli"

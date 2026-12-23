@@ -117,6 +117,39 @@ Décisions du 8 décembre 2026.
   effacées au bout de 7 jours : assez pour retrouver un rendez-vous ou une consigne
   de la semaine, pas plus (paramètre `JOURS_CONSERVATION`). La personne peut aussi
   supprimer une carte ou tout effacer. Limite assumée : le fichier n'est pas chiffré.
+- **API et page web (T37, 23 décembre 2026).** FastAPI assemble les briques existantes,
+  sans les réécrire : découpage en cartes, règles des boutons, Garder, chargement du
+  modèle vérifié par SHA-256.
+  - *Routes.* `GET /sante` pour la Container App, `POST /analyser` (texte) et
+    `POST /transcrire` (audio) rendent une liste de cartes `{texte, etiquette, boutons}`.
+    Le texte d'une carte est celui de la transcription, tel quel : heures, dates et doses
+    ne sont jamais réécrites. Un bouton ne fait qu'afficher en très grand la réponse
+    choisie par la personne ; « Autre… » lui laisse écrire la sienne.
+  - *Audio.* Limites : 10 Mo et 2 minutes. On lit au plus 10 Mo + 1 octet, donc un
+    fichier trop gros n'est jamais décodé. L'audio est décodé en mémoire (`io.BytesIO`),
+    sans fichier temporaire, puis oublié ; ni l'audio ni le texte ne sont écrits dans les
+    logs. Whisper suit la décision T29 : `small`, sans VAD, sans contexte, en français
+    (`medium` possible sur PC avec `SAYLI_WHISPER_MODELE`). Il n'est chargé qu'à la
+    première transcription. Limite : la durée n'est connue qu'après décodage, car les
+    enregistrements du navigateur (WebM) n'indiquent pas leur durée ; 10 Mo bornent la
+    mémoire utilisée.
+  - *Classification.* Le modèle exporté si `SAYLI_MODELE` donne son dossier. Si son
+    empreinte ne correspond pas, l'API refuse de démarrer. Sinon, une règle provisoire,
+    nommée comme telle dans le code : « ? » final -> question, sinon info. Elle ne
+    reconnaît pas les consignes : elle ne sert qu'en attendant le modèle de la T36.
+  - *Garder dans l'API.* Actif seulement si `SAYLI_GARDER` donne le chemin du fichier.
+    Sur un PC, la personne choisit où ses cartes sont gardées ; dans le cloud, la
+    variable n'est pas définie, donc rien n'est gardé sur un serveur.
+  - *Page.* Gros caractères, texte presque noir sur blanc, focus très visible, tout au
+    clavier, lien d'évitement, zone `aria-live="polite"` pour les nouvelles cartes,
+    réponse en très grand dans une fenêtre `<dialog>` (Échap pour fermer). Le texte est
+    inséré avec `textContent`, jamais comme du HTML, et une politique CSP n'autorise que
+    les fichiers du site. Un champ texte permet d'essayer sans micro. Sayli vise les
+    bases du RGAA, sans prétendre à une conformité ; le contrôle automatique viendra au
+    jour 5.
+  - *Image.* La CMD lance `uvicorn` sur le port 8000, celui de Terraform. Le modèle
+    Whisper n'est pas dans l'image : il est téléchargé au premier appel. Il faudra le
+    mettre dans l'image ou sur un volume (`SAYLI_WHISPER_DOSSIER`) avant la démo cloud.
 - **Démo cloud.** Limiter le cloud à l’image applicative, à une démo avec
   des phrases de test et aux métriques. Les données, les audios et les notes
   restent en local.
