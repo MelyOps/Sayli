@@ -152,6 +152,27 @@ Décisions du 8 décembre 2026.
   Les 53 failles HIGH du système n'ont aucun correctif publié dans Debian 13 au
   23 décembre 2026 (0 avec `--ignore-unfixed`). Prochaine étape possible : une base
   distroless ou une Docker Hardened Image.
+- **Publication de l'image sur GHCR (T31, 23 décembre 2026).** L'image est publiée
+  sur GitHub Container Registry (`ghcr.io/melyops/sayli`, en minuscules car GHCR
+  refuse les majuscules) : c'est gratuit pour un dépôt public, le paquet est lié au
+  dépôt, et il n'y a aucun secret à gérer, car la CI se connecte avec le
+  `GITHUB_TOKEN` temporaire du workflow. Seul le job de publication a le droit
+  `packages: write`, et il ne tourne jamais sur une pull request. L'image est
+  scannée par Trivy **avant** d'être poussée : une image qui a une faille connue ne
+  doit jamais atteindre le registre, même quelques minutes. Le scan bloque seulement
+  sur les failles CRITICAL qui ont un correctif : les 53 HIGH du système n'ont aucun
+  correctif publié dans Debian 13 (voir la PR #77), donc bloquer sur les HIGH
+  empêcherait toute livraison sans rien corriger. Les HIGH restent affichées dans un
+  rapport non bloquant. Tags : SHA court du commit (celui que `deploy.yml` déploie),
+  version sur les tags `v*`, et `latest` seulement sur main. L'image poussée porte
+  sa provenance et son SBOM. Toutes les actions sont épinglées par SHA complet :
+  le 19 mars 2026, 76 des 77 tags de `aquasecurity/trivy-action` ont été réécrits
+  vers du code qui volait les secrets de CI, et un binaire Trivy v0.69.4 malveillant
+  a été publié (avis GHSA-69fq-xp46-6x23). Un SHA ne peut pas être déplacé, un tag
+  si. Pour la même raison, la version du binaire Trivy est fixée (v0.70.0).
+  Ce workflow n'est pas un check obligatoire : avec son
+  filtre de chemins, une PR qui ne touche pas l'image ne le déclenche pas, et elle
+  resterait bloquée.
 - **Transcription.** Démarrer la v1 avec `faster-whisper` et le modèle `small`
   pour la transcription locale sur CPU. Comparer cette configuration à
   `openai-whisper` sur les mêmes audios, avec la même taille de modèle.
