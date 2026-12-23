@@ -24,3 +24,9 @@ variable "tags" {
     usage  = "demo"
   }
 }
+
+variable "depot_github" {
+  description = "Dépôt GitHub autorisé à déployer, avec la casse exacte (sujet OIDC)."
+  type        = string
+  default     = "MelyOps/Sayli"
+}

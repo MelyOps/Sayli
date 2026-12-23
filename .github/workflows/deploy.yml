@@ -1,0 +1,53 @@
+name: deploy
+
+# Déploiement manuel d'une image déjà publiée sur GHCR, sans aucun mot de passe :
+# connexion à Azure par OIDC (jeton GitHub de courte durée, identité fédérée).
+on:
+  # checkov:skip=CKV_GHA_7: déploiement, pas un build ; le tag est vérifié puis passé par env
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag de l'image ghcr.io/melyops/sayli à déployer (SHA de commit)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      id-token: write
+      contents: read
+    env:
+      TAG: ${{ inputs.tag }}
+      RESOURCE_GROUP: rg-sayli-demo
+      CONTAINER_APP: ca-sayli-demo
+    steps:
+      - name: Vérifier le tag
+        run: |
+          if [[ ! "$TAG" =~ ^[A-Za-z0-9._-]{1,128}$ ]]; then
+            echo "Tag invalide : lettres, chiffres, . _ - seulement."
+            exit 1
+          fi
+
+      - name: Connexion à Azure (OIDC)
+        uses: azure/login@514eba5804f0f7e4d1ff10eb33856fe14bc5f3f2 # v2.3.2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Déployer l'image
+        run: |
+          az extension add --name containerapp --upgrade --only-show-errors
+          az containerapp update \
+            --name "$CONTAINER_APP" \
+            --resource-group "$RESOURCE_GROUP" \
+            --image "ghcr.io/melyops/sayli:$TAG"
