@@ -248,14 +248,21 @@ def cle_deepl() -> str:
     if not cle:
         raise SystemExit(
             "Variable DEEPL_API_KEY absente : rien n'a été envoyé.\n"
-            'Dans le terminal : export DEEPL_API_KEY="ta-clé", relance, puis unset DEEPL_API_KEY.'
+            "Dans le terminal : read -rs DEEPL_API_KEY && export DEEPL_API_KEY, relance, "
+            "puis unset DEEPL_API_KEY."
         )
     return cle
 
 
 def traducteur_deepl(cle: str) -> Traducteur:
     """Traducteur réel : API DeepL, de l'anglais vers le français."""
-    import deepl
+    try:
+        import deepl
+    except ImportError:
+        raise SystemExit(
+            "Module deepl absent : rien n'a été envoyé.\n"
+            "Installe les dépendances de développement : pip install -r requirements-dev.txt"
+        ) from None
 
     client = deepl.DeepLClient(cle)  # une clé gratuite (« :fx ») vise le serveur gratuit
 

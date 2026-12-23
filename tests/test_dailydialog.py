@@ -1,6 +1,7 @@
 """Tests de DailyDialog : faux traducteur, phrases inventées, aucun réseau."""
 
 import csv
+import sys
 import zipfile
 from collections import Counter
 
@@ -193,3 +194,9 @@ def test_sans_cle_message_clair_et_arret(monkeypatch):
     monkeypatch.setenv("DEEPL_API_KEY", "   ")
     with pytest.raises(SystemExit, match="DEEPL_API_KEY"):
         dd.cle_deepl()
+
+
+def test_sans_module_deepl_message_clair_et_arret(monkeypatch):
+    monkeypatch.setitem(sys.modules, "deepl", None)  # « import deepl » échoue
+    with pytest.raises(SystemExit, match="requirements-dev.txt"):
+        dd.traducteur_deepl("fausse-cle")

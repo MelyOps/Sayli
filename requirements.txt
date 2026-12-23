@@ -1,5 +1,4 @@
 # Dépendances de Sayli (versions figées)
-deepl==2.2.0
 faster-whisper==1.2.1
 huggingface_hub==2.7.0
 jiwer==4.0.0
