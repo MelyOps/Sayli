@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sayli</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <a class="evitement" href="#cartes">Aller aux cartes</a>
+
+  <header>
+    <h1>Sayli</h1>
+    <p>Ce qui est dit devient des cartes. Vous choisissez votre réponse.</p>
+  </header>
+
+  <main>
+    <section aria-labelledby="titre-ecouter">
+      <h2 id="titre-ecouter">Écouter</h2>
+      <div class="actions">
+        <button type="button" id="enregistrer" class="principal" aria-pressed="false">
+          Enregistrer
+        </button>
+        <input type="file" id="fichier" accept="audio/*" class="cache-visuel">
+        <label class="bouton" for="fichier">Envoyer un fichier audio</label>
+      </div>
+      <p class="aide">2 minutes ou 10 Mo au maximum. L'audio n'est jamais gardé.</p>
+
+      <form id="formulaire-texte">
+        <label for="texte">Ou écrivez une phrase</label>
+        <div class="actions">
+          <input type="text" id="texte" maxlength="5000" autocomplete="off">
+          <button type="submit">Analyser</button>
+        </div>
+      </form>
+    </section>
+
+    <section aria-labelledby="titre-cartes">
+      <h2 id="titre-cartes">Cartes</h2>
+      <p id="etat" role="status"></p>
+      <div id="cartes" aria-live="polite" tabindex="-1"></div>
+    </section>
+
+    <section id="section-gardees" aria-labelledby="titre-gardees" hidden>
+      <h2 id="titre-gardees">Cartes gardées</h2>
+      <p class="aide">Elles restent sur cet appareil et s'effacent au bout de 7 jours.</p>
+      <ul id="gardees"></ul>
+      <button type="button" id="tout-effacer">Tout effacer</button>
+    </section>
+  </main>
+
+  <dialog id="reponse" aria-labelledby="reponse-texte">
+    <p id="reponse-texte" class="reponse-geante"></p>
+    <form id="formulaire-autre" hidden>
+      <label for="autre">Votre réponse</label>
+      <input type="text" id="autre" maxlength="200" autocomplete="off">
+      <button type="submit">Afficher</button>
+    </form>
+    <button type="button" id="fermer">Fermer</button>
+  </dialog>
+</body>
+</html>
