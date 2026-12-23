@@ -102,8 +102,18 @@ Décisions du 8 décembre 2026.
 
 - **Image de base.** Utiliser `python:3.11-slim`. Scan Trivy du 8 décembre 2026
   (vulnérabilités hautes et critiques) : 486 dont 6 critiques pour `python:3.11`,
-  56 et aucune critique pour `python:3.11-slim`. Le Dockerfile met à jour pip,
-  setuptools et wheel pour corriger les 2 failles Python restantes.
+  56 et aucune critique pour `python:3.11-slim`. pip, setuptools et wheel
+  sont retirés de l'image finale (voir T30).
+- **Image durcie (T30, 23 décembre 2026).** Build en 2 étapes, utilisateur sans droits
+  (uid 10001), et pip, setuptools et wheel retirés de l'image finale : ils ne servent
+  pas à l'exécution, et les 2 failles Python HIGH du scan du 23 décembre étaient dans
+  setuptools. La base est épinglée par son digest : chaque build part de la même base.
+  En revanche, `apt-get upgrade` applique les correctifs Debian du jour, donc le
+  résultat peut varier d'un build à l'autre. C'est un compromis volontaire : la
+  sécurité d'abord. Dependabot propose le nouveau digest chaque semaine.
+  Les 53 failles HIGH du système n'ont aucun correctif publié dans Debian 13 au
+  23 décembre 2026 (0 avec `--ignore-unfixed`). Prochaine étape possible : une base
+  distroless ou une Docker Hardened Image.
 - **Transcription.** Démarrer la v1 avec `faster-whisper` et le modèle `small`
   pour la transcription locale sur CPU. Comparer cette configuration à
   `openai-whisper` sur les mêmes audios, avec la même taille de modèle.
