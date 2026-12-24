@@ -77,7 +77,7 @@ Décisions du 8 décembre 2026.
   pièges (par id et par texte). Le tirage est mixte : une part aléatoire, comme le
   premier, et une part ciblée sur les phrases qui contiennent un indice de consigne
   (impératifs fréquents en « tu » et en « vous » comme « attends », « regardez »,
-  verbes de jeu pour DinG comme « donne », « posez », et « il faut », « faut que »,
+  verbes de jeu comme « donne », « posez », et « il faut », « faut que »,
   « tu peux », « vous pouvez » ; liste dans `tirage.py`). Ces indices ne font que
   proposer des candidates : l'étiquette est décidée à l'annotation, à l'aveugle.
   Biais assumé : les phrases ciblées ne sont pas représentatives du corpus. Elles
