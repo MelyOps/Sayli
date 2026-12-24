@@ -7,4 +7,4 @@ joblib==1.6.0
 praatio==6.2.2
 python-multipart==0.0.37
 scikit-learn==1.9.1
-uvicorn==0.57.0
+uvicorn==0.58.0
