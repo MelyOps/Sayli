@@ -70,6 +70,23 @@ Décisions du 8 décembre 2026.
 
 - **Jeu DEV.** Les 50 premières phrases vécues servent à analyser les erreurs
   et à améliorer le classifieur.
+- **DEV agrandi (T38, 24 décembre 2026).** Le premier DEV ne contient qu'une seule
+  `consigne` : impossible de mesurer le rappel de cette classe avec une phrase.
+  Un deuxième tirage ajoute des phrases, avec la même graine (2026) et le même
+  plafond de 2 phrases par locuteur, compté sur les deux tirages ensemble. Il exclut les phrases déjà tirées et les
+  pièges (par id et par texte). Le tirage est mixte : une part aléatoire, comme le
+  premier, et une part ciblée sur les phrases qui contiennent un indice de consigne
+  (impératifs fréquents en « tu » et en « vous » comme « attends », « regardez »,
+  verbes de jeu pour DinG comme « donne », « posez », et « il faut », « faut que »,
+  « tu peux », « vous pouvez » ; liste dans `tirage.py`). Ces indices ne font que
+  proposer des candidates : l'étiquette est décidée à l'annotation, à l'aveugle.
+  Biais assumé : les phrases ciblées ne sont pas représentatives du corpus. Elles
+  sur-représentent les consignes à indice explicite, et les tournures « tu peux… ? »
+  sont souvent des questions. Le mode de chaque phrase (`aleatoire` ou `cible`) est
+  donc gardé dans un fichier à part (`tirage_2_modes.csv`), hors du fichier à
+  annoter pour que l'annotation reste à l'aveugle, afin de donner les scores
+  séparément et de ne jamais présenter la part ciblée comme un échantillon
+  représentatif.
 - **Jeu scellé.** Les 60 phrases finales, 30 rédigées et annotées par chacune,
   restent à part. Il ne s'ouvre qu'une seule fois, sur le modèle final (voir la
   gate, T33). Les erreurs individuelles ne sont pas examinées pour ajuster
