@@ -1,0 +1,33 @@
+# Workflow TEMPORAIRE (sera supprimé dans la même PR) : affiche le champ « sub »
+# du jeton OIDC que GitHub émet pour ce dépôt, pour construire le subject du
+# federated credential Azure (identity.tf) à partir de la valeur réellement vue.
+# Le jeton lui-même n'est jamais affiché : il est masqué, puis seul « sub » est décodé.
+name: oidc-sub
+
+on:
+  push:
+    branches: [infra/oidc-sujet-immuable]
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  afficher-sub:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Lire le champ sub du jeton OIDC (audience Azure)
+        run: |
+          set -euo pipefail
+          jeton="$(curl -sSf \
+            -H "Authorization: bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" \
+            "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=api://AzureADTokenExchange" \
+            | jq -r '.value')"
+          echo "::add-mask::${jeton}"
+          JETON="${jeton}" python3 -I -c '
+          import base64, json, os
+          charge = os.environ["JETON"].split(".")[1]
+          charge += "=" * (-len(charge) % 4)
+          print("sub =", json.loads(base64.urlsafe_b64decode(charge))["sub"])
+          '
