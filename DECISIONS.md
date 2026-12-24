@@ -87,6 +87,12 @@ Décisions du 8 décembre 2026.
   annoter pour que l'annotation reste à l'aveugle, afin de donner les scores
   séparément et de ne jamais présenter la part ciblée comme un échantillon
   représentatif.
+  DinG n'a que 5 locuteurs, tous déjà au plafond de 2 phrases après le premier
+  tirage : le deuxième tirage ne prend donc que du MPF (30 phrases aléatoires et
+  15 ciblées), et le DEV agrandi garde ses 10 phrases DinG. Les verbes de jeu
+  (« donne », « lance », « pose », « passe » et leurs formes en « vous ») restent
+  dans la liste : ils peuvent aussi trouver des consignes dans MPF, et serviront
+  pour un futur corpus de jeu.
 - **Jeu scellé.** Les 60 phrases finales, 30 rédigées et annotées par chacune,
   restent à part. Il ne s'ouvre qu'une seule fois, sur le modèle final (voir la
   gate, T33). Les erreurs individuelles ne sont pas examinées pour ajuster
