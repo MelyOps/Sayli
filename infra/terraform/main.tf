@@ -37,6 +37,23 @@ resource "azurerm_container_app" "sayli" {
       image  = var.image
       cpu    = 1.0
       memory = "2Gi" # Whisper small (décision T29)
+
+      # Dossier exporté par la T33 (modele.joblib + modele.sha256), lu par l'API.
+      env {
+        name  = "SAYLI_MODELE"
+        value = "/modeles/${var.dossier_modele}"
+      }
+
+      volume_mounts {
+        name = "modeles"
+        path = "/modeles"
+      }
+    }
+
+    volume {
+      name         = "modeles"
+      storage_type = "AzureFile"
+      storage_name = azurerm_container_app_environment_storage.modeles.name
     }
   }
 
