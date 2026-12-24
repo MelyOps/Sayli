@@ -203,7 +203,8 @@ Décisions du 8 décembre 2026.
 - **Déploiement par OIDC (T34, 23 décembre 2026).** GitHub Actions se connecte à
   Azure sans aucun secret longue durée : GitHub fournit un jeton signé de quelques
   minutes, qu'Azure n'accepte que pour le sujet
-  `repo:MelyOps/Sayli:environment:production` (identité managée + credential
+  `repo:MelyOps/Sayli:environment:production` (corrigé en T44, voir plus bas ;
+  identité managée + credential
   fédéré). Les 3 secrets GitHub (client, tenant, abonnement) sont des identifiants,
   pas des mots de passe. L'identité n'a le rôle Contributor que sur la Container
   App. Le déploiement est manuel (`workflow_dispatch`) et passe par l'environnement
@@ -218,6 +219,25 @@ Décisions du 8 décembre 2026.
   l'approuver elle-même. `can_admins_bypass` est désactivé : même une
   administratrice ne peut pas sauter cette étape. Le déploiement n'est autorisé que
   depuis la branche `main`. Configuré par l'API GitHub et vérifié avec `gh api`.
+- **Sujet OIDC au format immuable (T44, 24 décembre 2026).** Le dépôt utilise le
+  format immuable de GitHub (`use_immutable_subject = true`) : le jeton contient les
+  noms et les id numériques du compte et du dépôt. Un nom peut être réutilisé (compte
+  ou dépôt renommé, supprimé puis recréé par quelqu'un d'autre) ; un id, jamais.
+  Avec ce format, un dépôt homonyme ne peut donc pas obtenir l'accès à Azure. Le
+  sujet écrit en T34 (`repo:MelyOps/Sayli:environment:production`) n'aurait jamais
+  correspondu : le premier déploiement aurait échoué. Il devient
+  `repo:MelyOps@191847833/Sayli@1483653806:environment:production`, construit dans
+  `identity.tf` à partir de variables documentées (`depot_github`,
+  `id_proprietaire_github`, `id_depot_github`, `environnement_github`). Vérifié de
+  deux façons : `gh api repos/MelyOps/Sayli/actions/oidc/customization/sub`
+  (`sub_claim_prefix = "repo:MelyOps@191847833/Sayli@1483653806"`), puis un workflow
+  temporaire (`oidc-sub.yml`, supprimé dans la même PR) qui n'affichait que le champ
+  `sub` du jeton : le run 51661049857 a montré
+  `repo:MelyOps@191847833/Sayli@1483653806:ref:refs/heads/infra/oidc-sujet-immuable`.
+  La partie `ref` vient de ce que ce job n'avait pas d'environnement ; le job de
+  déploiement, lui, tourne dans l'environnement `production`. Si le compte ou le
+  dépôt est renommé, il faut mettre à jour `depot_github` (les id ne changent pas,
+  mais les noms font partie du sujet), puis relancer l'apply.
 
 ## Docker et transcription
 
