@@ -18,6 +18,16 @@ jeu, sous quelle licence, et à quoi il sert.
 | Nos audios (15 + 15) | test de Whisper | les nôtres, jamais publiés | équipe Sayli | `data/audios_*/` |
 | Phrases vécues (jeu dev et jeu scellé) | réglage et gate | les nôtres, jamais publiés | équipe Sayli | `data/` |
 
+## Modèles tiers
+
+| Modèle | Usage | Licence | Source | Où |
+| --- | --- | --- | --- | --- |
+| Whisper `small` converti pour faster-whisper | transcription dans l'API | MIT (carte du modèle sur Hugging Face) | <https://huggingface.co/Systran/faster-whisper-small>, révision `536b0662742c02347bc0e980a01041f333bce120` | dans l'image Docker, `/opt/modeles/whisper-small` |
+
+La licence MIT permet de redistribuer le modèle dans l'image publique, à condition de
+garder son avis de licence. Notre classifieur, lui, reste hors de l'image : il est
+entraîné sur des données sous licence non commerciale (voir DECISIONS.md, T42).
+
 ## Citations
 
 - CFPP2000 : Branca-Rosoff S., Fleury S., Lefeuvre F., Pires M., 2012, Discours sur la ville.

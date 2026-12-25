@@ -63,11 +63,16 @@ def test_paquets_systeme_a_jour_et_listes_nettoyees():
     assert "rm -rf /var/lib/apt/lists/*" in run
 
 
-def test_etape_finale_copie_seulement_venv_et_code():
+def test_etape_finale_copie_seulement_venv_modele_et_code():
     texte = (RACINE / "Dockerfile").read_text(encoding="utf-8")
     finale = texte.split("\nFROM ")[-1]
     copies = re.findall(r"^COPY (.+)$", finale, flags=re.MULTILINE)
-    assert copies == ["--from=build /opt/venv /opt/venv", "pyproject.toml ./", "src/ src/"]
+    assert copies == [
+        "--from=build /opt/venv /opt/venv",
+        "--from=build /opt/modeles/whisper-small /opt/modeles/whisper-small",
+        "pyproject.toml ./",
+        "src/ src/",
+    ]
 
 
 def test_pip_setuptools_wheel_retires_avant_user():
@@ -89,3 +94,47 @@ def test_cmd_lance_l_api_sur_le_port_de_terraform():
         '["uvicorn", "sayli.api.app:app", "--host", "0.0.0.0", "--port", "8000"]'
     )
     assert "target_port      = 8000" in (RACINE / "infra/terraform/main.tf").read_text()
+
+
+# --- Whisper dans l'image (T43) ---
+
+
+def argument_build(nom: str) -> str:
+    (valeur,) = [a.split("=", 1)[1] for a in arguments("ARG") if a.startswith(f"{nom}=")]
+    return valeur
+
+
+def test_whisper_revision_figee_par_sha_complet():
+    assert re.fullmatch(r"[0-9a-f]{40}", argument_build("WHISPER_REVISION"))
+    assert re.fullmatch(r"[0-9a-f]{64}", argument_build("WHISPER_MODEL_SHA256"))
+    run = " ".join(arguments("RUN"))
+    assert "revision='${WHISPER_REVISION}'" in run
+    assert "sha256sum -c" in run
+
+
+def test_whisper_telecharge_au_build_pas_dans_l_image_finale():
+    texte = (RACINE / "Dockerfile").read_text(encoding="utf-8")
+    build, finale = texte.split("\nFROM ")[1:]
+    assert "download_model(" in build
+    assert "download_model(" not in finale
+
+
+def test_whisper_hors_ligne_et_chemin_dans_l_image():
+    env = " ".join(arguments("ENV"))
+    assert "SAYLI_WHISPER=/opt/modeles/whisper-small" in env
+    assert "HF_HUB_OFFLINE=1" in env
+
+
+def test_modele_whisper_appartient_a_root_et_reste_lisible():
+    texte = (RACINE / "Dockerfile").read_text(encoding="utf-8")
+    finale = texte.split("\nFROM ")[-1]
+    copie = re.search(r"^COPY (.*/opt/modeles/whisper-small.*)$", finale, flags=re.MULTILINE)
+    assert copie and "--chown" not in copie.group(1)  # root, donc pas modifiable par sayli
+    assert "chmod -R u=rwX,go=rX /opt/modeles" in " ".join(arguments("RUN"))
+
+
+def test_user_sayli_avant_cmd():
+    ordre = [mot for mot, _ in instructions() if mot in {"USER", "CMD"}]
+    assert ordre[-2:] == ["USER", "CMD"]
+    assert arguments("USER")[-1] == "sayli"
+    assert "--uid 10001" in " ".join(arguments("RUN"))

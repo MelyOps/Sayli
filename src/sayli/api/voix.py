@@ -23,7 +23,12 @@ class Whisper:
     """Décodage puis transcription. Les tests remplacent cet objet par un faux."""
 
     def __init__(self, modele: str | None = None, dossier: str | None = None) -> None:
-        self.nom_modele = modele or os.environ.get("SAYLI_WHISPER_MODELE", MODELE_PAR_DEFAUT)
+        # SAYLI_WHISPER : dossier du modèle déjà présent (dans l'image, T43), sans téléchargement.
+        self.nom_modele = (
+            modele
+            or os.environ.get("SAYLI_WHISPER")
+            or os.environ.get("SAYLI_WHISPER_MODELE", MODELE_PAR_DEFAUT)
+        )
         # Dossier où le modèle est téléchargé puis gardé (sinon le cache Hugging Face).
         self.dossier = dossier or os.environ.get("SAYLI_WHISPER_DOSSIER") or None
         self._modele = None

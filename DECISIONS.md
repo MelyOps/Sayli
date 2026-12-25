@@ -258,6 +258,20 @@ Décisions du 8 décembre 2026.
   Les 53 failles HIGH du système n'ont aucun correctif publié dans Debian 13 au
   23 décembre 2026 (0 avec `--ignore-unfixed`). Prochaine étape possible : une base
   distroless ou une Docker Hardened Image.
+- **Whisper dans l'image (T43, 24 décembre 2026).** Le modèle `small` converti pour
+  faster-whisper (`Systran/faster-whisper-small`, licence MIT) est téléchargé au build,
+  à une révision figée (commit `536b0662742c02347bc0e980a01041f333bce120`), et
+  l'empreinte SHA-256 de `model.bin` est vérifiée. Il est rangé dans
+  `/opt/modeles/whisper-small`, propriété de root et en lecture seule pour
+  l'utilisateur `sayli`. L'API le trouve par `SAYLI_WHISPER`, et `HF_HUB_OFFLINE=1`
+  interdit tout téléchargement au démarrage. Compromis de taille : l'image grossit
+  d'environ 486 Mo (`model.bin` pèse 483 546 902 octets). En échange, le premier
+  appel après une mise en veille ne dépend plus de Hugging Face ni du réseau, le
+  modèle utilisé est exactement celui qui a été scanné et figé, et le conteneur
+  n'a pas besoin d'un dossier modifiable pour le cache. Seul `small` est dans
+  l'image ; `medium` reste une option sur PC (décision T29).
+  Cette entrée règle le point laissé ouvert dans l'entrée T37 (Whisper téléchargé
+  au premier appel).
 - **Publication de l'image sur GHCR (T31, 23 décembre 2026).** L'image est publiée
   sur GitHub Container Registry (`ghcr.io/melyops/sayli`, en minuscules car GHCR
   refuse les majuscules) : c'est gratuit pour un dépôt public, le paquet est lié au
