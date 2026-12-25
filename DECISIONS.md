@@ -177,14 +177,14 @@ Décisions du 8 décembre 2026.
     première transcription. Limite : la durée n'est connue qu'après décodage, car les
     enregistrements du navigateur (WebM) n'indiquent pas leur durée ; 10 Mo bornent la
     mémoire utilisée.
-  - *Classification.* Le modèle exporté si `SAYLI_MODELE` donne son dossier. S'il est
-    absent ou si son empreinte ne correspond pas, une règle provisoire, nommée comme telle
-    dans le code, le remplace : « ? » final -> question, sinon info. Elle ne reconnaît
-    pas les consignes : elle ne sert qu'en attendant le modèle de la T36.
-    Changement (T41, 25 décembre 2026) : avant, une empreinte invalide empêchait l'API
-    de démarrer. Maintenant elle démarre avec la règle provisoire, sans jamais ouvrir le
-    fichier modifié. Le repli est signalé dans les logs au démarrage et dans `GET /sante`
-    (classifieur servi, début du SHA-256, raison du repli, modèle Whisper).
+  - *Classification.* Le modèle exporté si `SAYLI_MODELE` donne son dossier. Si
+    `SAYLI_MODELE` n'est pas défini, une règle provisoire, nommée comme telle dans le
+    code : « ? » final -> question, sinon info. Elle ne reconnaît pas les consignes.
+  - *Fail closed (T41, 25 décembre 2026).* Si `SAYLI_MODELE` est défini et que le modèle
+    manque ou que son empreinte est invalide, l'API refuse de démarrer, avec un message
+    clair dans les logs. Le fichier modifié n'est jamais ouvert : un modèle modifié est un
+    incident, pas un cas de repli. `GET /sante` indique le classifieur servi (`modele` ou
+    `regle_provisoire`), le début du SHA-256 du modèle chargé et le modèle Whisper.
   - *Garder dans l'API.* Actif seulement si `SAYLI_GARDER` donne le chemin du fichier.
     Sur un PC, la personne choisit où ses cartes sont gardées ; dans le cloud, la
     variable n'est pas définie, donc rien n'est gardé sur un serveur.

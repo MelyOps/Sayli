@@ -21,7 +21,7 @@ from sayli.api.app import (
     regle_provisoire_point_d_interrogation,
 )
 from sayli.api.voix import FREQUENCE, AudioIllisible, Whisper
-from sayli.modele.export import exporter
+from sayli.modele.export import EmpreinteInvalide, exporter
 from sayli.produit.decoupage import Segment
 
 PHRASES_INVENTEES = [
@@ -87,38 +87,26 @@ def test_sante_modele_charge(tmp_path, monkeypatch, caplog):
         "statut": "ok",
         "classifieur": "modele",
         "empreinte": hashlib.sha256((tmp_path / "modele.joblib").read_bytes()).hexdigest()[:12],
-        "raison_repli": None,
         "whisper_modele": "small",
         "whisper_dossier": None,
     }
-    assert "REPLI" not in caplog.text
+    assert "règle provisoire" not in caplog.text
 
 
-@pytest.mark.parametrize("cas", ["variable non définie", "dossier vide", "empreinte invalide"])
-def test_sante_repli(cas, tmp_path, monkeypatch, caplog):
-    raison = "absent"
-    monkeypatch.setenv("SAYLI_MODELE", str(tmp_path))
-    if cas == "variable non définie":
-        monkeypatch.delenv("SAYLI_MODELE")
-    elif cas == "empreinte invalide":
-        raison = cas
-        exporter(FauxModele(), tmp_path)
-        with (tmp_path / "modele.joblib").open("ab") as f:
-            f.write(b"\x00")
+def test_sante_regle_provisoire_si_sayli_modele_non_defini(monkeypatch, caplog):
+    monkeypatch.delenv("SAYLI_MODELE", raising=False)
     reponse = client().get("/sante")
     assert reponse.status_code == 200
     assert reponse.json() == {
         "statut": "ok",
         "classifieur": "regle_provisoire",
         "empreinte": None,
-        "raison_repli": raison,
         "whisper_modele": "small",
         "whisper_dossier": None,
     }
     avertissements = [r.getMessage() for r in caplog.records if r.levelno == logging.WARNING]
     assert len(avertissements) == 1
-    assert f"raison : {raison}" in avertissements[0]
-    assert str(tmp_path) not in reponse.text + caplog.text
+    assert "SAYLI_MODELE non défini : règle provisoire" in avertissements[0]
 
 
 def test_sante_chemin_whisper_sans_chemin_de_donnees():
@@ -221,17 +209,35 @@ def test_modele_exporte_utilise_si_sayli_modele(tmp_path, monkeypatch):
     assert cartes[0]["boutons"][0] == "D'accord"
 
 
-def test_modele_modifie_jamais_ouvert(tmp_path, monkeypatch):
-    """Empreinte invalide : la règle provisoire sert, et joblib.load n'est jamais appelé."""
+@pytest.mark.parametrize("cas", ["dossier inexistant", "dossier vide", "variable vide"])
+def test_modele_absent_demarrage_refuse(cas, tmp_path, monkeypatch, caplog):
+    """SAYLI_MODELE défini sans modèle : pas de repli, l'API ne démarre pas."""
+    monkeypatch.chdir(tmp_path)  # « variable vide » désigne le dossier courant, vide ici
+    dossiers = {
+        "dossier inexistant": str(tmp_path / "inexistant"),
+        "dossier vide": str(tmp_path),
+        "variable vide": "",
+    }
+    monkeypatch.setenv("SAYLI_MODELE", dossiers[cas])
+    with pytest.raises(FileNotFoundError):
+        creer_app(whisper=FauxWhisper())
+    assert "DÉMARRAGE REFUSÉ" in caplog.text
+    assert "modèle est absent" in caplog.text
+
+
+def test_empreinte_invalide_demarrage_refuse(tmp_path, monkeypatch, caplog):
+    """Fichier modifié : l'API ne démarre pas, et joblib.load n'est jamais appelé."""
     exporter(FauxModele(), tmp_path)
     with (tmp_path / "modele.joblib").open("ab") as f:
         f.write(b"\x00")
     ouvertures = []
     monkeypatch.setattr("sayli.modele.export.joblib.load", ouvertures.append)
     monkeypatch.setenv("SAYLI_MODELE", str(tmp_path))
-    cartes = client().post("/analyser", json={"texte": "Ferme la fenêtre."}).json()
-    assert [c["etiquette"] for c in cartes] == ["info"]  # FauxModele aurait dit « consigne »
+    with pytest.raises(EmpreinteInvalide):
+        creer_app(whisper=FauxWhisper())
     assert ouvertures == []
+    assert "DÉMARRAGE REFUSÉ" in caplog.text
+    assert "empreinte du modèle invalide" in caplog.text
 
 
 def test_etiquette_inconnue_du_modele_refusee():

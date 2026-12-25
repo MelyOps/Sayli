@@ -42,8 +42,7 @@ def regle_provisoire_point_d_interrogation(textes: list[str]) -> list[str]:
     """RÈGLE PROVISOIRE, en attendant le modèle entraîné (T36).
 
     Un « ? » final -> question, sinon info. Elle ne reconnaît ni les consignes,
-    ni les questions sans « ? ». Elle ne sert que si le modèle est
-    absent ou si son empreinte est invalide ; /sante l'indique.
+    ni les questions sans « ? ». Elle ne sert que si SAYLI_MODELE n'est pas défini.
     """
     return ["question" if t.rstrip().endswith("?") else "info" for t in textes]
 
@@ -53,7 +52,6 @@ class EtatClassifieur(BaseModel):
 
     classifieur: Literal["modele", "regle_provisoire"]
     empreinte: str | None = None  # 12 premiers caractères du SHA-256 du modèle chargé
-    raison_repli: Literal["absent", "empreinte invalide"] | None = None
 
 
 class Sante(EtatClassifieur):
@@ -62,31 +60,32 @@ class Sante(EtatClassifieur):
     whisper_dossier: str | None  # dossier de téléchargement, None = cache Hugging Face
 
 
-def repli(raison: Literal["absent", "empreinte invalide"]) -> tuple[Classeur, EtatClassifieur]:
-    """La règle provisoire, avec un avertissement dans les logs qui dit pourquoi."""
-    journal.warning(
-        "REPLI : règle provisoire utilisée à la place du modèle entraîné (raison : %s). "
-        "Les consignes ne sont pas reconnues. Vérifier SAYLI_MODELE.",
-        raison,
-    )
-    etat = EtatClassifieur(classifieur="regle_provisoire", raison_repli=raison)
-    return regle_provisoire_point_d_interrogation, etat
-
-
 def classeur_depuis_environnement() -> tuple[Classeur, EtatClassifieur]:
-    """Le modèle exporté dans SAYLI_MODELE, sinon la règle provisoire, et l'état pour /sante.
+    """Le modèle exporté si SAYLI_MODELE est défini, sinon la règle provisoire ; et l'état.
 
-    Le SHA-256 est vérifié avant le chargement : un fichier modifié n'est jamais ouvert.
+    Fail closed : si SAYLI_MODELE est défini et que le modèle manque ou a été modifié,
+    l'exception remonte et l'API refuse de démarrer. Mieux vaut pas d'API qu'une API qui
+    classe avec un modèle inconnu. Le SHA-256 est vérifié avant le chargement : un
+    fichier modifié n'est jamais ouvert.
     """
     dossier = os.environ.get("SAYLI_MODELE")
-    if not dossier:
-        return repli("absent")
+    if dossier is None:
+        journal.warning(
+            "SAYLI_MODELE non défini : règle provisoire utilisée à la place du modèle "
+            "entraîné. Les consignes ne sont pas reconnues."
+        )
+        etat = EtatClassifieur(classifieur="regle_provisoire")
+        return regle_provisoire_point_d_interrogation, etat
     try:
         modele = charger(Path(dossier))
     except FileNotFoundError:
-        return repli("absent")
+        journal.critical("DÉMARRAGE REFUSÉ : SAYLI_MODELE est défini mais le modèle est absent.")
+        raise
     except EmpreinteInvalide:
-        return repli("empreinte invalide")
+        journal.critical(
+            "DÉMARRAGE REFUSÉ : empreinte du modèle invalide. Le fichier n'a pas été ouvert."
+        )
+        raise
     empreinte = sha256(Path(dossier) / FICHIER_MODELE)[:12]
     etat = EtatClassifieur(classifieur="modele", empreinte=empreinte)
     return lambda textes: list(modele.predict(textes)), etat
