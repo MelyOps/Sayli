@@ -9,6 +9,7 @@ tel quel : les heures, les dates et les doses ne sont jamais réécrites.
 Rien de ce que dit la personne n'est écrit dans les logs : ni l'audio, ni le texte.
 """
 
+import logging
 import os
 from collections.abc import Callable
 from pathlib import Path
@@ -20,11 +21,13 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from sayli.api.voix import FREQUENCE, AudioIllisible, Whisper
-from sayli.modele.export import charger
+from sayli.modele.export import FICHIER_MODELE, EmpreinteInvalide, charger, sha256
 from sayli.produit import garder as stockage
 from sayli.produit.boutons import boutons
 from sayli.produit.decoupage import Segment, decouper
 from sayli.produit.garder import ETIQUETTES
+
+journal = logging.getLogger(__name__)
 
 STATIQUE = Path(__file__).parent / "static"
 TAILLE_MAX = 10 * 1024 * 1024  # 10 Mo
@@ -39,22 +42,61 @@ def regle_provisoire_point_d_interrogation(textes: list[str]) -> list[str]:
     """RÈGLE PROVISOIRE, en attendant le modèle entraîné (T36).
 
     Un « ? » final -> question, sinon info. Elle ne reconnaît ni les consignes,
-    ni les questions sans « ? ». Elle ne sert que si SAYLI_MODELE n'est pas défini.
+    ni les questions sans « ? ». Elle ne sert que si le modèle est
+    absent ou si son empreinte est invalide ; /sante l'indique.
     """
     return ["question" if t.rstrip().endswith("?") else "info" for t in textes]
 
 
-def classeur_depuis_environnement() -> Classeur:
-    """Le modèle exporté (SHA-256 vérifié avant chargement) si SAYLI_MODELE est défini.
+class EtatClassifieur(BaseModel):
+    """Ce que /sante dit du classifieur : jamais le chemin du dossier, jamais un secret."""
 
-    Si le dossier est absent ou si le fichier a été modifié, l'API refuse de démarrer :
-    mieux vaut pas d'API qu'une API qui classe avec un modèle inconnu.
+    classifieur: Literal["modele", "regle_provisoire"]
+    empreinte: str | None = None  # 12 premiers caractères du SHA-256 du modèle chargé
+    raison_repli: Literal["absent", "empreinte invalide"] | None = None
+
+
+class Sante(EtatClassifieur):
+    statut: Literal["ok"] = "ok"
+    whisper_modele: str  # nom (« small ») ou chemin du modèle Whisper
+    whisper_dossier: str | None  # dossier de téléchargement, None = cache Hugging Face
+
+
+def repli(raison: Literal["absent", "empreinte invalide"]) -> tuple[Classeur, EtatClassifieur]:
+    """La règle provisoire, avec un avertissement dans les logs qui dit pourquoi."""
+    journal.warning(
+        "REPLI : règle provisoire utilisée à la place du modèle entraîné (raison : %s). "
+        "Les consignes ne sont pas reconnues. Vérifier SAYLI_MODELE.",
+        raison,
+    )
+    etat = EtatClassifieur(classifieur="regle_provisoire", raison_repli=raison)
+    return regle_provisoire_point_d_interrogation, etat
+
+
+def classeur_depuis_environnement() -> tuple[Classeur, EtatClassifieur]:
+    """Le modèle exporté dans SAYLI_MODELE, sinon la règle provisoire, et l'état pour /sante.
+
+    Le SHA-256 est vérifié avant le chargement : un fichier modifié n'est jamais ouvert.
     """
     dossier = os.environ.get("SAYLI_MODELE")
     if not dossier:
-        return regle_provisoire_point_d_interrogation
-    modele = charger(Path(dossier))
-    return lambda textes: list(modele.predict(textes))
+        return repli("absent")
+    try:
+        modele = charger(Path(dossier))
+    except FileNotFoundError:
+        return repli("absent")
+    except EmpreinteInvalide:
+        return repli("empreinte invalide")
+    empreinte = sha256(Path(dossier) / FICHIER_MODELE)[:12]
+    etat = EtatClassifieur(classifieur="modele", empreinte=empreinte)
+    return lambda textes: list(modele.predict(textes)), etat
+
+
+def sans_chemin_de_donnees(chemin: str | None) -> str | None:
+    """Masque un chemin qui passe par un dossier « data » : /sante ne doit pas le montrer."""
+    if chemin and "data" in Path(chemin).parts:
+        return "masqué"
+    return chemin
 
 
 class Demande(BaseModel):
@@ -89,7 +131,12 @@ def creer_app(
     """
     application = FastAPI(title="Sayli", version="0.1.0")
     application.state.whisper = whisper or Whisper()
-    application.state.classer = classer or classeur_depuis_environnement()
+    if classer is not None:  # classeur fourni par un test : pas de fichier, donc pas d'empreinte
+        etat = EtatClassifieur(classifieur="modele")
+    else:
+        classer, etat = classeur_depuis_environnement()
+    application.state.classer = classer
+    application.state.etat_classifieur = etat
     if garder_actif is None:
         garder_actif = bool(os.environ.get("SAYLI_GARDER"))
     application.state.garder_actif = garder_actif
@@ -122,8 +169,12 @@ def creer_app(
         return rendues
 
     @application.get("/sante")
-    def sante() -> dict[str, str]:
-        return {"statut": "ok"}
+    def sante() -> Sante:
+        return Sante(
+            **application.state.etat_classifieur.model_dump(),
+            whisper_modele=sans_chemin_de_donnees(application.state.whisper.nom_modele),
+            whisper_dossier=sans_chemin_de_donnees(application.state.whisper.dossier),
+        )
 
     @application.post("/analyser")
     def analyser(demande: Demande) -> list[CarteRendue]:
