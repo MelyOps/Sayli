@@ -4,6 +4,7 @@ Aucun appel réseau et aucun vrai modèle : Whisper est remplacé par FauxWhispe
 et le classifieur par la règle provisoire ou par FauxModele.
 """
 
+import hashlib
 import io
 import logging
 import wave
@@ -31,6 +32,9 @@ PHRASES_INVENTEES = [
 
 class FauxWhisper:
     """Décode n'importe quels octets en `secondes` de silence et rend des segments fixes."""
+
+    nom_modele = "small"
+    dossier = None
 
     def __init__(self, secondes=3.0, segments=PHRASES_INVENTEES):
         self.secondes = secondes
@@ -74,10 +78,44 @@ def wav(secondes, frequence=8000):
 # --- /sante et la page ---
 
 
-def test_sante():
+def test_sante_modele_charge(tmp_path, monkeypatch, caplog):
+    exporter(FauxModele(), tmp_path)
+    monkeypatch.setenv("SAYLI_MODELE", str(tmp_path))
     reponse = client().get("/sante")
     assert reponse.status_code == 200
-    assert reponse.json() == {"statut": "ok"}
+    assert reponse.json() == {
+        "statut": "ok",
+        "classifieur": "modele",
+        "empreinte": hashlib.sha256((tmp_path / "modele.joblib").read_bytes()).hexdigest()[:12],
+        "whisper_modele": "small",
+        "whisper_dossier": None,
+    }
+    assert "règle provisoire" not in caplog.text
+
+
+def test_sante_regle_provisoire_si_sayli_modele_non_defini(monkeypatch, caplog):
+    monkeypatch.delenv("SAYLI_MODELE", raising=False)
+    reponse = client().get("/sante")
+    assert reponse.status_code == 200
+    assert reponse.json() == {
+        "statut": "ok",
+        "classifieur": "regle_provisoire",
+        "empreinte": None,
+        "whisper_modele": "small",
+        "whisper_dossier": None,
+    }
+    avertissements = [r.getMessage() for r in caplog.records if r.levelno == logging.WARNING]
+    assert len(avertissements) == 1
+    assert "SAYLI_MODELE non défini : règle provisoire" in avertissements[0]
+
+
+def test_sante_chemin_whisper_sans_chemin_de_donnees():
+    faux = FauxWhisper()
+    faux.nom_modele = "/modeles/whisper-small"
+    faux.dossier = "/projet/data/whisper"
+    sante = client(whisper=faux).get("/sante").json()
+    assert sante["whisper_modele"] == "/modeles/whisper-small"
+    assert sante["whisper_dossier"] == "masqué"
 
 
 def test_page_servie_sur_la_racine():
@@ -171,13 +209,35 @@ def test_modele_exporte_utilise_si_sayli_modele(tmp_path, monkeypatch):
     assert cartes[0]["boutons"][0] == "D'accord"
 
 
-def test_modele_modifie_api_refuse_de_demarrer(tmp_path, monkeypatch):
+@pytest.mark.parametrize("cas", ["dossier inexistant", "dossier vide", "variable vide"])
+def test_modele_absent_demarrage_refuse(cas, tmp_path, monkeypatch, caplog):
+    """SAYLI_MODELE défini sans modèle : pas de repli, l'API ne démarre pas."""
+    monkeypatch.chdir(tmp_path)  # « variable vide » désigne le dossier courant, vide ici
+    dossiers = {
+        "dossier inexistant": str(tmp_path / "inexistant"),
+        "dossier vide": str(tmp_path),
+        "variable vide": "",
+    }
+    monkeypatch.setenv("SAYLI_MODELE", dossiers[cas])
+    with pytest.raises(FileNotFoundError):
+        creer_app(whisper=FauxWhisper())
+    assert "DÉMARRAGE REFUSÉ" in caplog.text
+    assert "modèle est absent" in caplog.text
+
+
+def test_empreinte_invalide_demarrage_refuse(tmp_path, monkeypatch, caplog):
+    """Fichier modifié : l'API ne démarre pas, et joblib.load n'est jamais appelé."""
     exporter(FauxModele(), tmp_path)
     with (tmp_path / "modele.joblib").open("ab") as f:
         f.write(b"\x00")
+    ouvertures = []
+    monkeypatch.setattr("sayli.modele.export.joblib.load", ouvertures.append)
     monkeypatch.setenv("SAYLI_MODELE", str(tmp_path))
     with pytest.raises(EmpreinteInvalide):
         creer_app(whisper=FauxWhisper())
+    assert ouvertures == []
+    assert "DÉMARRAGE REFUSÉ" in caplog.text
+    assert "empreinte du modèle invalide" in caplog.text
 
 
 def test_etiquette_inconnue_du_modele_refusee():
