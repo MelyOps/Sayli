@@ -308,6 +308,20 @@ Décisions du 8 décembre 2026.
   déploiement, lui, tourne dans l'environnement `production`. Si le compte ou le
   dépôt est renommé, il faut mettre à jour `depot_github` (les id ne changent pas,
   mais les noms font partie du sujet), puis relancer l'apply.
+- **Région Germany West Central (T44, 25 décembre 2026).** France Central est
+  bloquée par la politique de l'abonnement Azure for Students (nom affiché par
+  `az account show`) : les régions autorisées sont polandcentral, belgiumcentral,
+  spaincentral, germanywestcentral et norwayeast.
+  On choisit Germany West Central (`germanywestcentral`) : région autorisée, en Europe
+  pour que les données y restent, avec Azure Container Apps disponible (vérifié avec
+  `az provider show`). Le premier apply ciblé n'a créé que le groupe de ressources,
+  vide, en France Central : comme la région d'un groupe ne peut pas changer, le
+  prochain plan le remplacera (1 to destroy attendu, seulement pour lui).
+- **État Terraform local, sauvegardé chiffré (T44, 25 décembre 2026).** L'état
+  Terraform reste sur le PC de la personne qui applique ; il est sauvegardé chiffré
+  hors du PC après chaque apply (il contient la clé du compte de stockage, voir T42).
+  Un backend distant (un compte de stockage Azure avec verrouillage) serait l'étape
+  suivante, notamment pour que les deux membres puissent faire un apply.
 
 ## Docker et transcription
 
