@@ -22,6 +22,10 @@ La fusion est bloquée tant qu'il manque une approbation de l'autre (Approve, pa
 ou que les checks `lint-et-tests` et `gitleaks` ne sont pas verts. L'autrice fusionne
 en squash. Un commit poussé après l'approbation l'annule : il faut réapprouver.
 
+Une PR Dependabot peut être approuvée et fusionnée par n'importe laquelle de nous deux
+si la CI est verte, sauf si l'une de nous y a poussé un commit : dans ce cas, c'est
+l'autre qui approuve.
+
 ## Nommer sa branche
 
 type/nom-court : feat/, fix/, docs/, test/, build/, ci/, chore/, data/.
