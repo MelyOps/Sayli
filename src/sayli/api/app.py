@@ -21,6 +21,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from sayli.api.voix import FREQUENCE, AudioIllisible, Whisper
+from sayli.modele import hybride
 from sayli.modele.export import FICHIER_MODELE, EmpreinteInvalide, charger, sha256
 from sayli.produit import garder as stockage
 from sayli.produit.boutons import boutons
@@ -39,12 +40,12 @@ Classeur = Callable[[list[str]], list[str]]
 
 
 def regle_provisoire_point_d_interrogation(textes: list[str]) -> list[str]:
-    """RÈGLE PROVISOIRE, en attendant le modèle entraîné (T36).
+    """RÈGLE PROVISOIRE : la référence R0, qui ne sert que si SAYLI_MODELE n'est pas défini.
 
     Un « ? » final -> question, sinon info. Elle ne reconnaît ni les consignes,
-    ni les questions sans « ? ». Elle ne sert que si SAYLI_MODELE n'est pas défini.
+    ni les questions sans « ? ».
     """
-    return ["question" if t.rstrip().endswith("?") else "info" for t in textes]
+    return hybride.classer(textes, hybride.RegleR0())
 
 
 class EtatClassifieur(BaseModel):
@@ -61,7 +62,9 @@ class Sante(EtatClassifieur):
 
 
 def classeur_depuis_environnement() -> tuple[Classeur, EtatClassifieur]:
-    """Le modèle exporté si SAYLI_MODELE est défini, sinon la règle provisoire ; et l'état.
+    """Règle « ? » d'abord, puis le modèle exporté si SAYLI_MODELE est défini ; et l'état.
+
+    Si SAYLI_MODELE n'est pas défini : la règle provisoire (R0).
 
     Fail closed : si SAYLI_MODELE est défini et que le modèle manque ou a été modifié,
     l'exception remonte et l'API refuse de démarrer. Mieux vaut pas d'API qu'une API qui
@@ -88,7 +91,7 @@ def classeur_depuis_environnement() -> tuple[Classeur, EtatClassifieur]:
         raise
     empreinte = sha256(Path(dossier) / FICHIER_MODELE)[:12]
     etat = EtatClassifieur(classifieur="modele", empreinte=empreinte)
-    return lambda textes: list(modele.predict(textes)), etat
+    return lambda textes: hybride.classer(textes, modele), etat
 
 
 def sans_chemin_de_donnees(chemin: str | None) -> str | None:

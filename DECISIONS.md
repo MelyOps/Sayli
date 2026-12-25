@@ -70,6 +70,29 @@ Décisions du 8 décembre 2026.
 
 - **Jeu DEV.** Les 50 premières phrases vécues servent à analyser les erreurs
   et à améliorer le classifieur.
+- **DEV agrandi (T38, 24 décembre 2026).** Le premier DEV ne contient qu'une seule
+  `consigne` : impossible de mesurer le rappel de cette classe avec une phrase.
+  Un deuxième tirage ajoute des phrases, avec la même graine (2026) et le même
+  plafond de 2 phrases par locuteur, compté sur les deux tirages ensemble. Il exclut les phrases déjà tirées et les
+  pièges (par id et par texte). Le tirage est mixte : une part aléatoire, comme le
+  premier, et une part ciblée sur les phrases qui contiennent un indice de consigne
+  (impératifs fréquents en « tu » et en « vous » comme « attends », « regardez »,
+  verbes de jeu comme « donne », « posez », et « il faut », « faut que »,
+  « tu peux », « vous pouvez » ; liste dans `tirage.py`). Ces indices ne font que
+  proposer des candidates : l'étiquette est décidée à l'annotation, à l'aveugle.
+  Biais assumé : les phrases ciblées ne sont pas représentatives du corpus. Elles
+  sur-représentent les consignes à indice explicite, et les tournures « tu peux… ? »
+  sont souvent des questions. Le mode de chaque phrase (`aleatoire` ou `cible`) est
+  donc gardé dans un fichier à part (`tirage_2_modes.csv`), hors du fichier à
+  annoter pour que l'annotation reste à l'aveugle, afin de donner les scores
+  séparément et de ne jamais présenter la part ciblée comme un échantillon
+  représentatif.
+  DinG n'a que 5 locuteurs, tous déjà au plafond de 2 phrases après le premier
+  tirage : le deuxième tirage ne prend donc que du MPF (30 phrases aléatoires et
+  15 ciblées), et le DEV agrandi garde ses 10 phrases DinG. Les verbes de jeu
+  (« donne », « lance », « pose », « passe » et leurs formes en « vous ») restent
+  dans la liste : ils peuvent aussi trouver des consignes dans MPF, et serviront
+  pour un futur corpus de jeu.
 - **Jeu scellé.** Les 60 phrases finales, 30 rédigées et annotées par chacune,
   restent à part. Il ne s'ouvre qu'une seule fois, sur le modèle final (voir la
   gate, T33). Les erreurs individuelles ne sont pas examinées pour ajuster
@@ -135,6 +158,33 @@ Décisions du 8 décembre 2026.
   - **Limite.** Les scores de validation viennent du même type de données que
     l'entraînement, donc de l'écrit propre. Seul l'oral réel (`--test-oral`)
     compte pour la gate.
+- **Nouvelle règle de gate et candidats (T39, 25 décembre 2026, fixée avant toute
+  nouvelle comparaison).** Elle remplace la règle de décision de la T33.
+  - **Gate du 24 décembre non retenue.** Le jeu de DEV ne contient qu'une seule
+    consigne : une seule phrase bien ou mal classée fait basculer le score de cette
+    étiquette, donc la macro-F1 est instable. Ce résultat ne permet pas de choisir.
+  - **Raccourci identifié.** 88 % des questions de MIAM contiennent « vous ». Le
+    modèle peut donc associer « vous » à `question`, au lieu d'apprendre ce qui fait
+    vraiment une question.
+  - **Références.** Elles servent à comparer, elles ne sont pas candidates.
+    - R0, la règle seule : un « ? » final donne `question`, sinon `info`.
+    - R1, le champion actuel : affiché seulement pour comparaison, il ne compte pas
+      dans la décision.
+  - **Candidats.** Leur nombre est fixé à 2 : aucun autre ne sera ajouté.
+    - A, hybride : la règle « ? » d'abord, le challenger actuel pour le reste.
+    - B, hybride : la même règle « ? » d'abord, puis un modèle réentraîné par
+      augmentation contrefactuelle.
+  - **Règle de décision, dans l'ordre.**
+    1. Le rappel des questions ne descend pas sous celui de R0.
+    2. La macro-F1 bat celle de R0, et l'intervalle de confiance à 95 % de l'écart
+       (bootstrap apparié) reste au-dessus de 0.
+    3. Si A et B passent tous les deux, B ne gagne que s'il bat A d'au moins 0,05 de
+       macro-F1, avec un intervalle au-dessus de 0. Sinon, A gagne : à égalité, le
+       plus simple l'emporte.
+  - **Le « (?) » de MPF.** Il veut dire « question supposée » par la personne qui a
+    transcrit. Il ne compte pas comme un « ? ».
+  - **Jeu scellé.** Il reste fermé jusqu'à ce choix et au test de bout en bout du
+    jour 6. Il s'ouvre ensuite une seule fois par PC.
 
 ## Produit et cloud
 
@@ -207,7 +257,8 @@ Décisions du 8 décembre 2026.
 - **Déploiement par OIDC (T34, 23 décembre 2026).** GitHub Actions se connecte à
   Azure sans aucun secret longue durée : GitHub fournit un jeton signé de quelques
   minutes, qu'Azure n'accepte que pour le sujet
-  `repo:MelyOps/Sayli:environment:production` (identité managée + credential
+  `repo:MelyOps/Sayli:environment:production` (corrigé en T44, voir plus bas ;
+  identité managée + credential
   fédéré). Les 3 secrets GitHub (client, tenant, abonnement) sont des identifiants,
   pas des mots de passe. L'identité n'a le rôle Contributor que sur la Container
   App. Le déploiement est manuel (`workflow_dispatch`) et passe par l'environnement
@@ -222,6 +273,41 @@ Décisions du 8 décembre 2026.
   l'approuver elle-même. `can_admins_bypass` est désactivé : même une
   administratrice ne peut pas sauter cette étape. Le déploiement n'est autorisé que
   depuis la branche `main`. Configuré par l'API GitHub et vérifié avec `gh api`.
+- **Classifieur hors de l'image, partage en lecture seule (T42, 24 décembre 2026).**
+  Le classifieur est entraîné sur MIAM et DailyDialog, sous licences non
+  commerciales (NC) : il ne doit pas être publié dans l'image, qui est publique sur
+  GHCR. Il est déposé dans un partage Azure Files privé (« modeles », 1 Gio) et
+  monté en lecture seule (`ReadOnly`) sur `/modeles` dans la Container App : même
+  si l'API est compromise, elle ne peut pas remplacer le modèle. L'API vérifie en
+  plus son SHA-256 avant de le charger (T33). Le compte de stockage n'accepte que
+  HTTPS en TLS 1.2 ou plus, sans accès anonyme, avec double chiffrement au repos ;
+  les accès au partage sont journalisés dans Log Analytics.
+  Risque assumé : Container Apps monte Azure Files avec la clé du compte, et cette
+  clé est écrite en clair dans l'état Terraform, qui reste local. L'état ne doit
+  donc jamais quitter le PC de la personne qui applique (`*.tfstate` est ignoré
+  par Git, et un test le vérifie). Si la clé fuit, on la régénère dans Azure puis
+  on refait `terraform apply`. Les limites de la démo (point d'accès public du
+  compte, pas de point privé ni de clé gérée par nous) sont listées avec leur
+  raison dans `storage.tf`.
+- **Sujet OIDC au format immuable (T44, 24 décembre 2026).** Le dépôt utilise le
+  format immuable de GitHub (`use_immutable_subject = true`) : le jeton contient les
+  noms et les id numériques du compte et du dépôt. Un nom peut être réutilisé (compte
+  ou dépôt renommé, supprimé puis recréé par quelqu'un d'autre) ; un id, jamais.
+  Avec ce format, un dépôt homonyme ne peut donc pas obtenir l'accès à Azure. Le
+  sujet écrit en T34 (`repo:MelyOps/Sayli:environment:production`) n'aurait jamais
+  correspondu : le premier déploiement aurait échoué. Il devient
+  `repo:MelyOps@191847833/Sayli@1483653806:environment:production`, construit dans
+  `identity.tf` à partir de variables documentées (`depot_github`,
+  `id_proprietaire_github`, `id_depot_github`, `environnement_github`). Vérifié de
+  deux façons : `gh api repos/MelyOps/Sayli/actions/oidc/customization/sub`
+  (`sub_claim_prefix = "repo:MelyOps@191847833/Sayli@1483653806"`), puis un workflow
+  temporaire (`oidc-sub.yml`, supprimé dans la même PR) qui n'affichait que le champ
+  `sub` du jeton : le run 51661049857 a montré
+  `repo:MelyOps@191847833/Sayli@1483653806:ref:refs/heads/infra/oidc-sujet-immuable`.
+  La partie `ref` vient de ce que ce job n'avait pas d'environnement ; le job de
+  déploiement, lui, tourne dans l'environnement `production`. Si le compte ou le
+  dépôt est renommé, il faut mettre à jour `depot_github` (les id ne changent pas,
+  mais les noms font partie du sujet), puis relancer l'apply.
 
 ## Docker et transcription
 
@@ -239,6 +325,20 @@ Décisions du 8 décembre 2026.
   Les 53 failles HIGH du système n'ont aucun correctif publié dans Debian 13 au
   23 décembre 2026 (0 avec `--ignore-unfixed`). Prochaine étape possible : une base
   distroless ou une Docker Hardened Image.
+- **Whisper dans l'image (T43, 24 décembre 2026).** Le modèle `small` converti pour
+  faster-whisper (`Systran/faster-whisper-small`, licence MIT) est téléchargé au build,
+  à une révision figée (commit `536b0662742c02347bc0e980a01041f333bce120`), et
+  l'empreinte SHA-256 de `model.bin` est vérifiée. Il est rangé dans
+  `/opt/modeles/whisper-small`, propriété de root et en lecture seule pour
+  l'utilisateur `sayli`. L'API le trouve par `SAYLI_WHISPER`, et `HF_HUB_OFFLINE=1`
+  interdit tout téléchargement au démarrage. Compromis de taille : l'image grossit
+  d'environ 486 Mo (`model.bin` pèse 483 546 902 octets). En échange, le premier
+  appel après une mise en veille ne dépend plus de Hugging Face ni du réseau, le
+  modèle utilisé est exactement celui qui a été scanné et figé, et le conteneur
+  n'a pas besoin d'un dossier modifiable pour le cache. Seul `small` est dans
+  l'image ; `medium` reste une option sur PC (décision T29).
+  Cette entrée règle le point laissé ouvert dans l'entrée T37 (Whisper téléchargé
+  au premier appel).
 - **Publication de l'image sur GHCR (T31, 23 décembre 2026).** L'image est publiée
   sur GitHub Container Registry (`ghcr.io/melyops/sayli`, en minuscules car GHCR
   refuse les majuscules) : c'est gratuit pour un dépôt public, le paquet est lié au

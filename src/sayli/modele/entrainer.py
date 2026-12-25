@@ -29,6 +29,7 @@ from sklearn.pipeline import FeatureUnion, Pipeline
 from sayli.evaluation.gate import PHRASES, lire_dev, metriques
 from sayli.evaluation.kappa import ETIQUETTES
 from sayli.modele.export import exporter
+from sayli.texte import normaliser
 
 GRAINE = 2026
 PART_VALIDATION = 0.2
@@ -100,7 +101,7 @@ def lire_miam(dossier: Path) -> list[Exemple]:
     exemples = []
     for fichier in fichiers:
         for ligne in _lire_csv(fichier):
-            texte = " ".join((ligne.get("Utterance") or "").split())
+            texte = normaliser(ligne.get("Utterance") or "")
             etiquette = ACTES_MIAM.get((ligne.get("Dialogue_Act") or "").strip())
             if texte and etiquette:
                 exemples.append((texte, etiquette))
@@ -111,7 +112,7 @@ def lire_etiquetes(chemin: Path, par_defaut: str | None = None) -> list[Exemple]
     """CSV avec une colonne texte, et une colonne etiquette (sinon `par_defaut`)."""
     exemples = []
     for ligne in _lire_csv(chemin):
-        texte = " ".join((ligne.get("texte") or "").split())
+        texte = normaliser(ligne.get("texte") or "")
         etiquette = (ligne.get("etiquette") or par_defaut or "").strip()
         if etiquette not in ETIQUETTES:
             raise ValueError(f"{chemin.name} : étiquette inconnue ou absente")
