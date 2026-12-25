@@ -111,3 +111,52 @@ def test_image_declencheurs():
     }
     assert set(on["pull_request"]["paths"]) == attendus
     assert set(on["push"]["paths"]) == attendus
+
+
+INJECTION = re.compile(r"\$\{\{\s*(inputs\.|github\.event\.)")
+
+
+@pytest.mark.parametrize("chemin", WORKFLOWS, ids=lambda c: c.name)
+def test_aucune_entree_dans_un_run(chemin):
+    # Une entrée ou un champ d'événement écrit dans run: est collé tel quel dans le
+    # script shell (injection) : il doit passer par env:, puis "$VAR".
+    for job in charger(chemin)["jobs"].values():
+        for etape in job.get("steps", []):
+            script = etape.get("run", "")
+            assert not INJECTION.search(script), (
+                f"{chemin.name} : {etape.get('name', '?')} utilise ${{{{ }}}} dans run:"
+            )
+
+
+def test_detecte_une_injection():
+    assert INJECTION.search('echo "${{ inputs.raison }}"')
+    assert INJECTION.search("echo ${{github.event.issue.title}}")
+    assert not INJECTION.search('printf "%s\\n" "$RAISON"')
+
+
+def test_deploy_raison_par_env():
+    deploy = charger(RACINE / ".github" / "workflows" / "deploy.yml")
+    entrees = declencheurs(deploy)["workflow_dispatch"]["inputs"]
+    assert entrees["raison"]["required"] is False
+    job = deploy["jobs"]["deploy"]
+    assert job["env"]["RAISON"] == "${{ inputs.raison }}"
+    scripts = "\n".join(etape.get("run", "") for etape in job["steps"])
+    assert '"$RAISON"' in scripts or '"${RAISON:0:300}"' in scripts
+    assert '>> "$GITHUB_STEP_SUMMARY"' in scripts
+
+
+def test_un_seul_workflow_de_deploiement():
+    # Le rollback réutilise deploy.yml : aucun autre workflow ne lance az containerapp update.
+    qui_deploient = [
+        w.name for w in WORKFLOWS if "az containerapp update" in w.read_text(encoding="utf-8")
+    ]
+    assert qui_deploient == ["deploy.yml"]
+
+
+def test_runbook_rollback_charge_par_notre_fonction():
+    # Le modèle est chargé par charger() (SHA-256 vérifié avant joblib.load), jamais
+    # par joblib.load directement, avec les alertes de version rendues bloquantes.
+    texte = (RACINE / "docs" / "runbook_rollback.md").read_text(encoding="utf-8")
+    assert "from sayli.modele.export import charger" in texte
+    assert "warnings.simplefilter('error', InconsistentVersionWarning)" in texte
+    assert "joblib.load(" not in texte

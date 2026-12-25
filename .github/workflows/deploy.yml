@@ -2,14 +2,21 @@ name: deploy
 
 # Déploiement manuel d'une image déjà publiée sur GHCR, sans aucun mot de passe :
 # connexion à Azure par OIDC (jeton GitHub de courte durée, identité fédérée).
+# Le rollback passe par ce même workflow, avec un tag plus ancien
+# (docs/runbook_rollback.md) : il n'y a qu'un seul chemin de déploiement.
 on:
-  # checkov:skip=CKV_GHA_7: déploiement, pas un build ; le tag est vérifié puis passé par env
+  # checkov:skip=CKV_GHA_7: déploiement, pas un build ; le tag est vérifié puis passé par env ; la raison (facultative) passe aussi par env, est coupée à 300 caractères et n'est écrite que dans le résumé du run, sans effet sur l'image déployée
   workflow_dispatch:
     inputs:
       tag:
         description: "Tag de l'image ghcr.io/melyops/sayli à déployer (SHA de commit)"
         required: true
         type: string
+      raison:
+        description: "Raison du déploiement ou du rollback (facultatif, écrite dans le résumé du run)"
+        required: false
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -27,6 +34,7 @@ jobs:
       contents: read
     env:
       TAG: ${{ inputs.tag }}
+      RAISON: ${{ inputs.raison }}
       RESOURCE_GROUP: rg-sayli-demo
       CONTAINER_APP: ca-sayli-demo
     steps:
@@ -36,6 +44,20 @@ jobs:
             echo "Tag invalide : lettres, chiffres, . _ - seulement."
             exit 1
           fi
+
+      # Les entrées passent par env puis "$VAR" : jamais ${{ }} dans un run:
+      # (sinon le texte saisi serait inséré tel quel dans le script).
+      - name: Résumé du run
+        run: |
+          {
+            printf '## Déploiement de ghcr.io/melyops/sayli:%s\n\n' "$TAG"
+            if [[ -n "$RAISON" ]]; then
+              printf '**Raison :**\n\n'
+              printf '%s\n' "${RAISON:0:300}"
+            else
+              printf 'Aucune raison donnée.\n'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Connexion à Azure (OIDC)
         uses: azure/login@dd104cccd42cbd608de2c6d3d0c5822097a29b4e # v3.1.1
