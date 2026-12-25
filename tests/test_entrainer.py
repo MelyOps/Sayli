@@ -130,6 +130,9 @@ def test_challenger_ajoute_dailydialog(jeux):
     _, challenger = en.assembler("challenger", jeux["miam"], jeux["consignes"], jeux["dailydialog"])
     assert "dailydialog" not in champion
     assert challenger["dailydialog"] == 2
+    memes = en.assembler("challenger", jeux["miam"], jeux["consignes"], jeux["dailydialog"])
+    candidat_b = en.assembler("challenger_b", jeux["miam"], jeux["consignes"], jeux["dailydialog"])
+    assert candidat_b == memes  # les copies ne sont ajoutées qu'après le découpage
 
 
 def test_le_pipeline_apprend_les_4_etiquettes(jeux):
@@ -163,6 +166,7 @@ def test_main_enregistre_une_run_et_exporte(jeux, capsys):
     ]  # fmt: skip
     premier = en.main(["--jeu", "champion", *arguments])
     second = en.main(["--jeu", "challenger", *arguments])
+    troisieme = en.main(["--jeu", "challenger_b", *arguments])
 
     from mlflow import MlflowClient
 
@@ -174,9 +178,21 @@ def test_main_enregistre_une_run_et_exporte(jeux, capsys):
     assert second["version"] == "2"
     assert premier["test_oral"]["n"] == 3
 
+    # Candidat B : la run dit ce qui a été fait, avec ses paramètres.
+    run_b = client.get_run(troisieme["run_id"])
+    assert run_b.data.tags["augmentation"] == "augmentation contrefactuelle"
+    assert run_b.data.params["contrefactuel_part_sans_point_visee"] == "0.3"
+    assert run_b.data.params["contrefactuel_graine"] == "2026"
+    copies = troisieme["contrefactuel"]
+    assert run_b.data.params["contrefactuel_n_copies"] == str(copies["copies"])
+    assert "augmentation" not in client.get_run(second["run_id"]).data.tags
+    assert (racine / "models" / "challenger_b").is_dir()
+
     modele = charger(racine / "models" / "champion")
     assert len(modele.predict(["tu viens demain ?"])) == 1
 
     sortie = capsys.readouterr().out
+    assert "Copies contrefactuelles :" in sortie
+    assert "tu prends le bus" not in sortie
     for phrase in QUESTIONS + INFOS + CONSIGNES + ["tu viens demain ?", "ferme la porte."]:
         assert phrase not in sortie
