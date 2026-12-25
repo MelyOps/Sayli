@@ -30,3 +30,20 @@ variable "depot_github" {
   type        = string
   default     = "MelyOps/Sayli"
 }
+
+variable "nom_stockage" {
+  description = "Nom du compte de stockage du modèle : unique dans tout Azure, 3 à 24 minuscules ou chiffres."
+  type        = string
+  default     = "stsaylimodeles"
+
+  validation {
+    condition     = can(regex("^[a-z0-9]{3,24}$", var.nom_stockage))
+    error_message = "3 à 24 caractères, minuscules et chiffres seulement."
+  }
+}
+
+variable "dossier_modele" {
+  description = "Sous-dossier du partage qui contient modele.joblib et modele.sha256 (export de la T33). Nom fixe, qui ne dépend pas du candidat gagnant de la gate."
+  type        = string
+  default     = "classifieur"
+}

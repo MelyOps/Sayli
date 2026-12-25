@@ -26,6 +26,16 @@ def test_donnees_audios_modeles_ignores():
     assert not manquantes, f"Lignes manquantes dans .gitignore : {manquantes}"
 
 
+def test_etat_terraform_ignore():
+    # L'état Terraform contient la clé du compte de stockage (T42) : jamais dans Git.
+    obligatoires = {"*.tfstate", "*.tfstate.*", ".terraform/"}
+    manquantes = obligatoires - lignes_gitignore()
+    assert not manquantes, f"Lignes manquantes dans .gitignore : {manquantes}"
+    texte = (RACINE / ".gitignore").read_text(encoding="utf-8")
+    exceptions = [ligne for ligne in texte.splitlines() if ligne.startswith("!") and "tf" in ligne]
+    assert not exceptions, f"Exception qui réintroduirait l'état Terraform : {exceptions}"
+
+
 def test_protections_pre_commit_presentes():
     config = (RACINE / ".pre-commit-config.yaml").read_text(encoding="utf-8")
     assert "no-commit-to-branch" in config

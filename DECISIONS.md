@@ -241,6 +241,22 @@ Décisions du 8 décembre 2026.
   l'approuver elle-même. `can_admins_bypass` est désactivé : même une
   administratrice ne peut pas sauter cette étape. Le déploiement n'est autorisé que
   depuis la branche `main`. Configuré par l'API GitHub et vérifié avec `gh api`.
+- **Classifieur hors de l'image, partage en lecture seule (T42, 24 décembre 2026).**
+  Le classifieur est entraîné sur MIAM et DailyDialog, sous licences non
+  commerciales (NC) : il ne doit pas être publié dans l'image, qui est publique sur
+  GHCR. Il est déposé dans un partage Azure Files privé (« modeles », 1 Gio) et
+  monté en lecture seule (`ReadOnly`) sur `/modeles` dans la Container App : même
+  si l'API est compromise, elle ne peut pas remplacer le modèle. L'API vérifie en
+  plus son SHA-256 avant de le charger (T33). Le compte de stockage n'accepte que
+  HTTPS en TLS 1.2 ou plus, sans accès anonyme, avec double chiffrement au repos ;
+  les accès au partage sont journalisés dans Log Analytics.
+  Risque assumé : Container Apps monte Azure Files avec la clé du compte, et cette
+  clé est écrite en clair dans l'état Terraform, qui reste local. L'état ne doit
+  donc jamais quitter le PC de la personne qui applique (`*.tfstate` est ignoré
+  par Git, et un test le vérifie). Si la clé fuit, on la régénère dans Azure puis
+  on refait `terraform apply`. Les limites de la démo (point d'accès public du
+  compte, pas de point privé ni de clé gérée par nous) sont listées avec leur
+  raison dans `storage.tf`.
 
 ## Docker et transcription
 
