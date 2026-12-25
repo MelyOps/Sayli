@@ -14,13 +14,26 @@ RUN python -m venv --without-pip /opt/venv
 COPY requirements.txt /tmp/requirements.txt
 RUN pip --python /opt/venv/bin/python install --no-cache-dir -r /tmp/requirements.txt
 
+# Modèle Whisper small converti pour faster-whisper (Systran/faster-whisper-small, licence
+# MIT, T43), téléchargé au build pour que la démo n'ait pas à le chercher au premier appel.
+# Révision figée (commit Hugging Face du 23 novembre 2023), et empreinte SHA-256 de
+# model.bin vérifiée : un fichier modifié fait échouer le build.
+ARG WHISPER_REVISION=536b0662742c02347bc0e980a01041f333bce120
+ARG WHISPER_MODEL_SHA256=3e305921506d8872816023e4c273e75d2419fb89b24da97b4fe7bce14170d671
+RUN /opt/venv/bin/python -c "from faster_whisper import download_model; download_model('small', output_dir='/opt/modeles/whisper-small', revision='${WHISPER_REVISION}')" \
+    && echo "${WHISPER_MODEL_SHA256}  /opt/modeles/whisper-small/model.bin" | sha256sum -c - \
+    && rm -rf /opt/modeles/whisper-small/.cache \
+    && chmod -R u=rwX,go=rX /opt/modeles
+
 # Étape 2, la vitrine : seulement /opt/venv et le code, sans les outils de build.
 FROM python:3.11-slim@sha256:d53230baf257e695b3d3096b8bfe47bb24ebde171eb74b9d3c5164cf017849cf
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PATH="/opt/venv/bin:$PATH" \
-    PYTHONPATH=/app/src
+    PYTHONPATH=/app/src \
+    SAYLI_WHISPER=/opt/modeles/whisper-small \
+    HF_HUB_OFFLINE=1
 
 # Paquets système à jour, puis utilisateur sans droits (uid 10001) propriétaire de /app.
 RUN apt-get update \
@@ -35,6 +48,8 @@ RUN apt-get update \
 WORKDIR /app
 
 COPY --from=build /opt/venv /opt/venv
+# Modèle Whisper : propriété de root, lisible mais pas modifiable par l'utilisateur sayli.
+COPY --from=build /opt/modeles/whisper-small /opt/modeles/whisper-small
 # Le code appartient à root : l'utilisateur sayli peut le lire, pas le modifier.
 COPY pyproject.toml ./
 COPY src/ src/
