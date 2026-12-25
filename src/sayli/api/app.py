@@ -20,6 +20,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from sayli.api.voix import FREQUENCE, AudioIllisible, Whisper
+from sayli.modele import hybride
 from sayli.modele.export import charger
 from sayli.produit import garder as stockage
 from sayli.produit.boutons import boutons
@@ -36,16 +37,16 @@ Classeur = Callable[[list[str]], list[str]]
 
 
 def regle_provisoire_point_d_interrogation(textes: list[str]) -> list[str]:
-    """RÈGLE PROVISOIRE, en attendant le modèle entraîné (T36).
+    """RÈGLE PROVISOIRE : la référence R0, qui ne sert que si SAYLI_MODELE n'est pas défini.
 
     Un « ? » final -> question, sinon info. Elle ne reconnaît ni les consignes,
-    ni les questions sans « ? ». Elle ne sert que si SAYLI_MODELE n'est pas défini.
+    ni les questions sans « ? ».
     """
-    return ["question" if t.rstrip().endswith("?") else "info" for t in textes]
+    return hybride.classer(textes, hybride.RegleR0())
 
 
 def classeur_depuis_environnement() -> Classeur:
-    """Le modèle exporté (SHA-256 vérifié avant chargement) si SAYLI_MODELE est défini.
+    """Règle « ? » d'abord, puis le modèle exporté si SAYLI_MODELE est défini (SHA-256 vérifié).
 
     Si le dossier est absent ou si le fichier a été modifié, l'API refuse de démarrer :
     mieux vaut pas d'API qu'une API qui classe avec un modèle inconnu.
@@ -54,7 +55,7 @@ def classeur_depuis_environnement() -> Classeur:
     if not dossier:
         return regle_provisoire_point_d_interrogation
     modele = charger(Path(dossier))
-    return lambda textes: list(modele.predict(textes))
+    return lambda textes: hybride.classer(textes, modele)
 
 
 class Demande(BaseModel):

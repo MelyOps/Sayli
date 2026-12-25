@@ -5,6 +5,10 @@ d'au moins la marge (0,05) ET si son rappel des questions ne baisse pas.
 La décision se prend sur le jeu de DEV (consensus). Le jeu scellé ne s'ouvre qu'une
 seule fois par PC, sur le modèle final (--final --modele).
 
+Deux options, sans effet sur la règle de décision :
+- --hybride : le challenger est évalué avec la règle « ? » d'abord (modele/hybride.py) ;
+- --r0 : ajoute les scores de la référence R0 (la règle « ? » seule).
+
 Un modèle = tout objet avec predict(liste de textes) -> liste d'étiquettes.
 Le script n'affiche que des nombres et la décision, jamais le texte des phrases.
 """
@@ -19,6 +23,8 @@ from sklearn.metrics import accuracy_score, f1_score, recall_score
 
 from sayli.evaluation.kappa import ETIQUETTES
 from sayli.modele.export import FICHIER_MODELE, charger, sha256
+from sayli.modele.hybride import RegleR0, classer
+from sayli.texte import normaliser
 
 MARGE = 0.05
 TOLERANCE = 1e-9  # 0,1 + 0,05 vaut 0,15000000000000002 en virgule flottante
@@ -76,7 +82,7 @@ def lire_jeu(chemin: Path) -> tuple[list[str], list[str], list[str] | None]:
         lecteur = csv.DictReader(f)
         lignes = list(lecteur)
         colonnes = lecteur.fieldnames or []
-    textes = [ligne["texte"] for ligne in lignes]
+    textes = [normaliser(ligne["texte"]) for ligne in lignes]
     attendus = [ligne["attendu"].strip() for ligne in lignes]
     _verifier_etiquettes(attendus, chemin.name)
     sources = None
@@ -91,7 +97,9 @@ def lire_jeu(chemin: Path) -> tuple[list[str], list[str], list[str] | None]:
 def lire_dev(consensus: Path, phrases: Path) -> tuple[list[str], list[str]]:
     """Jeu de DEV : consensus.csv (id,etiquette) joint par id à a_annoter.csv (id,source,texte)."""
     with phrases.open(encoding="utf-8", newline="") as f:
-        textes_par_id = {ligne["id"].strip(): ligne["texte"] for ligne in csv.DictReader(f)}
+        textes_par_id = {
+            ligne["id"].strip(): normaliser(ligne["texte"]) for ligne in csv.DictReader(f)
+        }
     with consensus.open(encoding="utf-8", newline="") as f:
         etiquettes = [
             (ligne["id"].strip(), ligne["etiquette"].strip()) for ligne in csv.DictReader(f)
@@ -107,6 +115,11 @@ def lire_dev(consensus: Path, phrases: Path) -> tuple[list[str], list[str]]:
 
 def evaluer(modele, textes: list[str], attendus: list[str]) -> dict[str, float]:
     return metriques(attendus, list(modele.predict(textes)))
+
+
+def evaluer_hybride(modele, textes: list[str], attendus: list[str]) -> dict[str, float]:
+    """Comme evaluer(), avec la règle « ? » d'abord et le modèle pour le reste."""
+    return metriques(attendus, classer(textes, modele))
 
 
 def evaluer_par_source(modele, textes, attendus, sources) -> dict:
@@ -184,6 +197,12 @@ def main(argv: list[str] | None = None) -> dict:
     parser.add_argument("--consensus", type=Path, default=CONSENSUS)
     parser.add_argument("--phrases", type=Path, default=PHRASES)
     parser.add_argument("--sortie", type=Path, default=SORTIE)
+    parser.add_argument(
+        "--hybride", action="store_true", help="challenger évalué avec la règle « ? » d'abord"
+    )
+    parser.add_argument(
+        "--r0", action="store_true", help="ajoute les scores de R0, la règle « ? » seule"
+    )
     parser.add_argument("--final", action="store_true", help="ouvre le jeu scellé, une seule fois")
     parser.add_argument("--modele", type=Path, help="avec --final : le modèle qui a gagné la gate")
     parser.add_argument("--scelle-ouvert", type=Path, default=SCELLE_OUVERT)
@@ -195,6 +214,8 @@ def main(argv: list[str] | None = None) -> dict:
             parser.error("--final demande --modele (le modèle final) et --jeu (le jeu scellé)")
         if args.champion or args.challenger:
             parser.error("--final prend un seul dossier : --modele")
+        if args.hybride or args.r0:
+            parser.error("--hybride et --r0 ne sont pas prévus avec --final")
         if args.scelle_ouvert.exists():
             parser.error(f"{args.scelle_ouvert} existe déjà : le jeu scellé a déjà été ouvert.")
         return ouvrir_scelle(args.modele, args.jeu, args.scelle_ouvert, args.resumes)
@@ -211,7 +232,10 @@ def main(argv: list[str] | None = None) -> dict:
         textes, attendus = lire_dev(args.consensus, args.phrases)
         nom_jeu = "dev"
     m_champion = evaluer(champion, textes, attendus)
-    m_challenger = evaluer(challenger, textes, attendus)
+    if args.hybride:
+        m_challenger = evaluer_hybride(challenger, textes, attendus)
+    else:
+        m_challenger = evaluer(challenger, textes, attendus)
     resultat = {
         "jeu": nom_jeu,
         "date": datetime.now(UTC).isoformat(timespec="seconds"),
@@ -221,6 +245,10 @@ def main(argv: list[str] | None = None) -> dict:
         "challenger": m_challenger,
         **decider(m_champion, m_challenger),
     }
+    if args.hybride:
+        resultat["challenger_hybride"] = True
+    if args.r0:
+        resultat["r0"] = evaluer(RegleR0(), textes, attendus)
     _ecrire(args.sortie, resultat)
     print(json.dumps(resultat, ensure_ascii=False, indent=2))
     return resultat
