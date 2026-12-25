@@ -135,6 +135,33 @@ Décisions du 8 décembre 2026.
   - **Limite.** Les scores de validation viennent du même type de données que
     l'entraînement, donc de l'écrit propre. Seul l'oral réel (`--test-oral`)
     compte pour la gate.
+- **Nouvelle règle de gate et candidats (T39, 25 décembre 2026, fixée avant toute
+  nouvelle comparaison).** Elle remplace la règle de décision de la T33.
+  - **Gate du 24 décembre non retenue.** Le jeu de DEV ne contient qu'une seule
+    consigne : une seule phrase bien ou mal classée fait basculer le score de cette
+    étiquette, donc la macro-F1 est instable. Ce résultat ne permet pas de choisir.
+  - **Raccourci identifié.** 88 % des questions de MIAM contiennent « vous ». Le
+    modèle peut donc associer « vous » à `question`, au lieu d'apprendre ce qui fait
+    vraiment une question.
+  - **Références.** Elles servent à comparer, elles ne sont pas candidates.
+    - R0, la règle seule : un « ? » final donne `question`, sinon `info`.
+    - R1, le champion actuel : affiché seulement pour comparaison, il ne compte pas
+      dans la décision.
+  - **Candidats.** Leur nombre est fixé à 2 : aucun autre ne sera ajouté.
+    - A, hybride : la règle « ? » d'abord, le challenger actuel pour le reste.
+    - B, hybride : la même règle « ? » d'abord, puis un modèle réentraîné par
+      augmentation contrefactuelle.
+  - **Règle de décision, dans l'ordre.**
+    1. Le rappel des questions ne descend pas sous celui de R0.
+    2. La macro-F1 bat celle de R0, et l'intervalle de confiance à 95 % de l'écart
+       (bootstrap apparié) reste au-dessus de 0.
+    3. Si A et B passent tous les deux, B ne gagne que s'il bat A d'au moins 0,05 de
+       macro-F1, avec un intervalle au-dessus de 0. Sinon, A gagne : à égalité, le
+       plus simple l'emporte.
+  - **Le « (?) » de MPF.** Il veut dire « question supposée » par la personne qui a
+    transcrit. Il ne compte pas comme un « ? ».
+  - **Jeu scellé.** Il reste fermé jusqu'à ce choix et au test de bout en bout du
+    jour 6. Il s'ouvre ensuite une seule fois par PC.
 
 ## Produit et cloud
 
