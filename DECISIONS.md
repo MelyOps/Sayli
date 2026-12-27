@@ -224,6 +224,29 @@ Décisions du 8 décembre 2026.
     gagnant comme il tournera dans l'API.
   - **Limite.** L'étape 1 ne peut pas refuser un hybride : la règle « ? » passe d'abord,
     donc son rappel des questions est au moins celui de R0. C'est l'étape 2 qui décide.
+- **Résultat de la gate (T46, 28 décembre 2026).** Le candidat A est retenu. Chiffres
+  complets : `docs/resultats/gate_2026-12-27.json` (date du fichier en heure UTC).
+  - **DEV agrandi** : 95 phrases, dont 20 questions, 8 consignes, 36 info et
+    31 hors_categorie.
+  - **Scores** :
+
+    | Modèle | Macro-F1 | Rappel des questions |
+    |---|---|---|
+    | R0 | 0,379 | 0,80 |
+    | R1 | 0,287 | 0,20 |
+    | A | 0,543 | 0,85 |
+    | B | 0,558 | 0,85 |
+
+  - **Écarts de macro-F1**, avec l'intervalle à 95 % :
+    A-R0 : +0,164 [+0,058 ; +0,261]. B-R0 : +0,179 [+0,070 ; +0,276].
+    B-A : +0,015 [+0,000 ; +0,044].
+  - **Pourquoi A.** B ne bat pas A d'au moins 0,05 avec un intervalle au-dessus de 0.
+    À égalité, le plus simple l'emporte.
+  - **Limites.** Pour A, les consignes (F1 0,40) et hors_categorie (F1 0,375) restent
+    faibles. La confusion entre info et hors_categorie est fréquente. Le DEV ne contient
+    que 8 consignes : leur score est fragile.
+  - **Suite.** Le jeu scellé s'ouvrira au jour 6, avec
+    `--final --hybride --modele models/challenger`.
 
 ## Produit et cloud
 
