@@ -27,8 +27,9 @@ def test_donnees_audios_modeles_ignores():
 
 
 def test_etat_terraform_ignore():
-    # L'état Terraform contient la clé du compte de stockage (T42) : jamais dans Git.
-    obligatoires = {"*.tfstate", "*.tfstate.*", ".terraform/"}
+    # L'état Terraform et un plan enregistré contiennent la clé du compte de stockage
+    # (T42) : jamais dans Git.
+    obligatoires = {"*.tfstate", "*.tfstate.*", ".terraform/", "tfplan*", "*.tfplan"}
     manquantes = obligatoires - lignes_gitignore()
     assert not manquantes, f"Lignes manquantes dans .gitignore : {manquantes}"
     texte = (RACINE / ".gitignore").read_text(encoding="utf-8")
