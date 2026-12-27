@@ -18,6 +18,22 @@ jeu, sous quelle licence, et à quoi il sert.
 | Nos audios (15 + 15) | test de Whisper | les nôtres, jamais publiés | équipe Sayli | `data/audios_*/` |
 | Phrases vécues (jeu dev et jeu scellé) | réglage et gate | les nôtres, jamais publiés | équipe Sayli | `data/` |
 
+## Provenance des consignes
+
+Fichier `data/consignes/consignes.csv` : 397 phrases, une seule colonne `texte`.
+
+Les consignes mélangent des phrases écrites par l'équipe, à partir de situations
+vécues, et des phrases générées avec l'aide d'une IA. Toutes ont été relues une par
+une, et celles qui ne sonnaient pas naturelles ont été supprimées. Le fichier ne garde
+pas l'origine de chaque phrase.
+
+Limite : les phrases générées ressemblent plus à de l'écrit qu'à de l'oral, c'est pour
+ça que l'évaluation se fait sur de l'oral réel (le DEV).
+
+Vérifié le 25 décembre 2026, en ne comptant que des nombres : aucune consigne
+n'apparaît, ni à l'identique ni presque (similarité supérieure à 0,85), dans le DEV
+(95 phrases) ni dans le jeu scellé vérifié (46 phrases).
+
 ## Modèles tiers
 
 | Modèle | Usage | Licence | Source | Où |
