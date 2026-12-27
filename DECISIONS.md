@@ -224,6 +224,27 @@ Décisions du 8 décembre 2026.
     gagnant comme il tournera dans l'API.
   - **Limite.** L'étape 1 ne peut pas refuser un hybride : la règle « ? » passe d'abord,
     donc son rappel des questions est au moins celui de R0. C'est l'étape 2 qui décide.
+- **Orchestration avec Prefect plutôt qu'Airflow (T47, 28 décembre 2026).**
+  `src/sayli/pipeline.py` enchaîne la vérification des données, l'entraînement des
+  candidats A et B, la gate et l'export du gagnant.
+  - **Pourquoi Prefect.** Airflow est la référence historique, mais il demande un
+    ordonnanceur, une base de données et un serveur qui tournent en permanence. Prefect
+    se lance comme un simple script (`python -m sayli.pipeline`) : le temps du run, il
+    démarre seul un petit service local, puis l'arrête. C'est assez pour deux personnes,
+    un PC et un entraînement lancé à la main.
+  - **Dépendance de développement seulement** (`requirements-dev.txt`) : l'image Docker
+    n'entraîne rien, elle n'a pas besoin de Prefect.
+  - **Pas de copie de code.** Les tâches appellent `entrainer.py` et `gate_candidats.py`.
+    Le gagnant est copié octet pour octet dans `models/gagnant/` : son SHA-256 est celui
+    que la gate a jugé.
+  - **Une étape qui échoue arrête la suite.** Si la gate plante ou si aucun candidat ne
+    passe, rien n'est exporté. Aucune relance automatique, car la gate ne se lance qu'une
+    fois : si un résultat existe déjà, le flow s'arrête avant l'entraînement.
+  - **Vie privée.** Un chemin vers un jeu scellé arrête le flow avant la première tâche.
+    Les logs n'ont que des nombres, et une erreur inattendue n'y laisse que son type et
+    la ligne de code, car son message peut contenir un bout du fichier lu. La télémétrie
+    est coupée et le flow ignore tout serveur Prefect distant réglé sur le poste.
+  - **Limite.** Pas de planification ni d'alerte : il faut lancer la commande soi-même.
 
 ## Produit et cloud
 
