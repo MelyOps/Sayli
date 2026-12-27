@@ -224,6 +224,21 @@ Décisions du 8 décembre 2026.
     gagnant comme il tournera dans l'API.
   - **Limite.** L'étape 1 ne peut pas refuser un hybride : la règle « ? » passe d'abord,
     donc son rappel des questions est au moins celui de R0. C'est l'étape 2 qui décide.
+- **Surveillance de la dérive par PSI (T48, 28 décembre 2026).** Le PSI compare la
+  répartition des cartes en production à celle du DEV. Mode d'emploi :
+  `docs/surveillance.md`.
+  - **Trois mesures, jamais le texte.** Chaque carte laisse une ligne de log JSON :
+    étiquette prédite, tranche de longueur (1-3, 4-8, 9-15, plus de 15 mots), et si la
+    règle « ? » a décidé. Une tranche plutôt que le nombre exact : on en dit le moins
+    possible sur la phrase. Un test vérifie qu'aucun mot n'arrive dans les logs.
+  - **Seuils habituels** : stable sous 0,1, à surveiller de 0,1 à 0,25, dérive au-dessus.
+  - **0,001 ajouté à chaque part**, pour qu'une catégorie absente ne provoque pas de
+    division par zéro.
+  - **Référence** : les prédictions du modèle en production sur le DEV agrandi, avec le
+    même découpage en cartes que l'API. Elle est à refaire à chaque changement de modèle.
+  - **Limites.** Le DEV est petit et enrichi en consignes (T38) : un écart sur les
+    étiquettes peut venir de là. Sous 100 cartes, le script prévient que le PSI est peu
+    fiable. Le PSI dit que quelque chose a bougé, pas que le modèle se trompe.
 
 ## Produit et cloud
 
