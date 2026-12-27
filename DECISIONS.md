@@ -207,6 +207,23 @@ Décisions du 8 décembre 2026.
   - **Limites.** Seules les questions sont copiées : le modèle pourrait apprendre le
     raccourci inverse, « tu = question ». Les phrases rejetées gardent leur « vous »,
     donc le raccourci est affaibli, pas supprimé. La gate (T46) dira si B fait mieux.
+- **Gate des candidats (T46, 28 décembre 2026, écrite avant de la lancer).**
+  `evaluation/gate_candidats.py` applique la règle de la T39 telle quelle, sur le DEV
+  agrandi. Précisions de calcul que la règle ne donnait pas :
+  - **Macro-F1 sur les 4 étiquettes, toujours**, même si un tirage du bootstrap n'en
+    contient que 3. Sinon, deux modèles seraient notés sur un nombre de classes différent.
+  - **Bootstrap apparié** : 10 000 tirages, graine 2026, les mêmes phrases pour les deux
+    modèles. L'intervalle à 95 % va du 2,5e au 97,5e centile des écarts.
+  - **« Au-dessus de 0 »** : la borne basse est strictement positive. Un écart égal à
+    0,05 suffit à B contre A (« au moins »).
+  - **Un seul candidat passe** : il est retenu. **Aucun ne passe** : on garde R0.
+  - **Une seule fois.** Le script refuse de démarrer si `docs/resultats/` contient déjà
+    un `gate_*.json`. Ce fichier ne contient que des nombres, des empreintes et la
+    raison du choix, jamais une phrase ni un id.
+  - **Jeu scellé en hybride.** `gate.py --final` accepte `--hybride`, pour noter le
+    gagnant comme il tournera dans l'API.
+  - **Limite.** L'étape 1 ne peut pas refuser un hybride : la règle « ? » passe d'abord,
+    donc son rappel des questions est au moins celui de R0. C'est l'étape 2 qui décide.
 
 ## Produit et cloud
 

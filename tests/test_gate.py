@@ -170,6 +170,24 @@ def test_final_avec_source_donne_total_et_par_source(tmp_path, capsys):
     assert "vecue (n = 4)" in affiche and "ia_redigee (n = 2)" in affiche
 
 
+def test_final_hybride_applique_la_regle_d_abord(tmp_path, capsys):
+    jeu = ecrire_scelle(tmp_path / "invente.csv", avec_source=True)
+    exporter(FauxModele(table("p3", "p4")), tmp_path / "m")  # ne connaît aucune question
+    r = main([*args_final(tmp_path, tmp_path / "m", jeu), "--hybride"])
+    assert r["hybride"] is True
+    assert r["total"]["rappel_question"] == pytest.approx(1.0)
+    assert r["total"]["exactitude"] == pytest.approx(1.0)
+    assert "hybride" in capsys.readouterr().out
+
+
+def test_final_sans_hybride_garde_le_modele_seul(tmp_path):
+    jeu = ecrire_scelle(tmp_path / "invente.csv", avec_source=False)
+    exporter(FauxModele(table("p3", "p4")), tmp_path / "m")
+    r = main(args_final(tmp_path, tmp_path / "m", jeu))
+    assert r["hybride"] is False
+    assert r["total"]["rappel_question"] == pytest.approx(0.0)
+
+
 def test_final_source_inconnue_refusee(tmp_path):
     jeu = tmp_path / "scelle.csv"
     jeu.write_text("texte,attendu,source\nTu viens ?,question,forum\n", encoding="utf-8")

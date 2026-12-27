@@ -168,12 +168,11 @@ def test_gate_hybride_et_r0(args_gate, tmp_path):
     assert json.loads((tmp_path / "gate.json").read_text(encoding="utf-8")) == r
 
 
-@pytest.mark.parametrize("option", ["--hybride", "--r0"])
-def test_gate_options_refusees_avec_final(tmp_path, option):
+def test_gate_r0_refuse_avec_final(tmp_path):
     marqueur = tmp_path / "ouvert.json"
     with pytest.raises(SystemExit):
         gate.main([
-            "--final", "--modele", "m", "--jeu", "x.csv", option,
+            "--final", "--modele", "m", "--jeu", "x.csv", "--r0",
             "--scelle-ouvert", str(marqueur),
         ])  # fmt: skip
     assert not marqueur.exists()

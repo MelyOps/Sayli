@@ -28,6 +28,16 @@ def classer(textes: list[str], modele) -> list[str]:
     return ["question" if regle else next(suite) for regle in par_regle]
 
 
+class ModeleHybride:
+    """classer() sous la forme d'un modèle, pour l'utiliser partout où on attend predict()."""
+
+    def __init__(self, modele):
+        self.modele = modele
+
+    def predict(self, textes: list[str]) -> list[str]:
+        return classer(textes, self.modele)
+
+
 class RegleR0:
     """Référence R0, la règle seule : « ? » final -> question, sinon info."""
 
