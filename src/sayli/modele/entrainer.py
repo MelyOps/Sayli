@@ -1,8 +1,10 @@
 """Entraîner le classifieur de Sayli : TF-IDF + régression logistique, suivi dans MLflow.
 
-Deux jeux d'entraînement :
-- champion   = MIAM (partie LORIA) + les consignes relues ;
-- challenger = les mêmes + DailyDialog traduit (data/dailydialog/dailydialog_fr.csv).
+Trois jeux d'entraînement :
+- champion     = MIAM (partie LORIA) + les consignes relues ;
+- challenger   = les mêmes + DailyDialog traduit (data/dailydialog/dailydialog_fr.csv) ;
+- challenger_b = le challenger + des copies au tutoiement des questions de MIAM
+  (donnees/contrefactuel.py), ajoutées après le découpage, côté entraînement seulement.
 
 Découpage entraînement / validation stratifié (graine 2026). MLflow en local :
 suivi dans sqlite:///mlflow.db, artefacts dans mlruns/ (les deux ignorés par Git).
@@ -26,6 +28,7 @@ from sklearn.metrics import confusion_matrix
 from sklearn.model_selection import train_test_split
 from sklearn.pipeline import FeatureUnion, Pipeline
 
+from sayli.donnees.contrefactuel import PART_SANS_POINT, creer_copies
 from sayli.evaluation.gate import PHRASES, lire_dev, metriques
 from sayli.evaluation.kappa import ETIQUETTES
 from sayli.modele.export import exporter
@@ -155,22 +158,55 @@ def assembler(
         "miam": lire_miam(miam),
         "consignes": lire_etiquetes(consignes, par_defaut="consigne"),
     }
-    if jeu == "challenger":
+    if jeu in ("challenger", "challenger_b"):
         sources["dailydialog"] = lire_etiquetes(dailydialog)
     exemples = dedoublonner([e for liste in sources.values() for e in liste])
     return exemples, {nom: len(liste) for nom, liste in sources.items()}
 
 
-def entrainer(exemples: list[Exemple], graine: int = GRAINE) -> dict:
-    """Découpage stratifié, entraînement, métriques sur la validation."""
-    textes = [t for t, _ in exemples]
-    etiquettes = [e for _, e in exemples]
-    x_train, x_val, y_train, y_val = train_test_split(
-        textes, etiquettes, test_size=PART_VALIDATION, stratify=etiquettes, random_state=graine
+def decouper(exemples: list[Exemple], graine: int = GRAINE) -> tuple[list[Exemple], list[Exemple]]:
+    """Découpage stratifié : (entraînement, validation)."""
+    train, validation = train_test_split(
+        exemples,
+        test_size=PART_VALIDATION,
+        stratify=[e for _, e in exemples],
+        random_state=graine,
     )
+    return train, validation
+
+
+def copies_contrefactuelles(
+    train: list[Exemple], validation: list[Exemple], questions_miam: set[str], graine: int = GRAINE
+) -> tuple[list[Exemple], dict[str, int]]:
+    """Copies au tutoiement des questions de MIAM qui sont côté entraînement, et les comptes.
+
+    Une question de validation n'est jamais copiée : sa copie, presque identique, donnerait
+    la réponse au modèle et la note de validation serait trop belle.
+    """
+    questions = [t for t, e in train if e == "question" and t in questions_miam]
+    deja_vus = {t.lower() for t, _ in train + validation}
+    copies, comptes = creer_copies(questions, deja_vus, graine)
+    return [(c, "question") for c in copies], comptes
+
+
+def entrainer(
+    exemples: list[Exemple], graine: int = GRAINE, questions_miam: set[str] | None = None
+) -> dict:
+    """Découpage stratifié, entraînement, métriques sur la validation.
+
+    Avec `questions_miam`, les copies contrefactuelles sont ajoutées après le découpage.
+    """
+    train, validation = decouper(exemples, graine)
+    comptes = None
+    if questions_miam is not None:
+        copies, comptes = copies_contrefactuelles(train, validation, questions_miam, graine)
+        train = train + copies
+    x_train, y_train = [t for t, _ in train], [e for _, e in train]
+    x_val, y_val = [t for t, _ in validation], [e for _, e in validation]
     modele = creer_pipeline(graine).fit(x_train, y_train)
     predits = list(modele.predict(x_val))
-    classes = [e for e in ETIQUETTES if e in set(etiquettes)]
+    presentes = {e for _, e in exemples}
+    classes = [e for e in ETIQUETTES if e in presentes]
     return {
         "modele": modele,
         "n_train": len(x_train),
@@ -178,10 +214,18 @@ def entrainer(exemples: list[Exemple], graine: int = GRAINE) -> dict:
         "validation": metriques(y_val, predits),
         "classes": classes,
         "confusion": confusion_matrix(y_val, predits, labels=classes).tolist(),
+        **({"contrefactuel": comptes} if comptes is not None else {}),
     }
 
 
-def suivre(resultat: dict, jeu: str, params: dict, suivi: str, artefacts: Path) -> dict:
+def suivre(
+    resultat: dict,
+    jeu: str,
+    params: dict,
+    suivi: str,
+    artefacts: Path,
+    tags: dict[str, str] | None = None,
+) -> dict:
     """Enregistre la run dans MLflow et le modèle sous sayli-classifieur (alias champion au 1er)."""
     os.environ.setdefault("MLFLOW_DISABLE_TELEMETRY", "true")  # rien ne sort du poste
     import mlflow
@@ -192,7 +236,7 @@ def suivre(resultat: dict, jeu: str, params: dict, suivi: str, artefacts: Path) 
         mlflow.create_experiment(EXPERIENCE, artifact_location=artefacts.resolve().as_uri())
     mlflow.set_experiment(EXPERIENCE)
 
-    with mlflow.start_run(run_name=jeu) as run:
+    with mlflow.start_run(run_name=jeu, tags=tags) as run:
         mlflow.log_params(params)
         mlflow.log_metrics(
             {
@@ -221,7 +265,7 @@ def main(argv: list[str] | None = None) -> dict:
     parser = argparse.ArgumentParser(
         description="Entraînement TF-IDF + LogReg (chiffres seulement)"
     )
-    parser.add_argument("--jeu", choices=("champion", "challenger"), required=True)
+    parser.add_argument("--jeu", choices=("champion", "challenger", "challenger_b"), required=True)
     parser.add_argument("--miam", type=Path, default=MIAM, help="dossier des CSV de MIAM loria")
     parser.add_argument(
         "--consignes", type=Path, default=CONSIGNES, help="CSV avec une colonne texte"
@@ -240,7 +284,10 @@ def main(argv: list[str] | None = None) -> dict:
     verifier_pas_scelle(args.miam, args.consignes, args.dailydialog, args.test_oral, args.phrases)
 
     exemples, par_source = assembler(args.jeu, args.miam, args.consignes, args.dailydialog)
-    resultat = entrainer(exemples, args.graine)
+    questions_miam = None
+    if args.jeu == "challenger_b":
+        questions_miam = {t for t, e in lire_miam(args.miam) if e == "question"}
+    resultat = entrainer(exemples, args.graine, questions_miam)
     if args.test_oral is not None:
         textes, attendus = lire_dev(args.test_oral, args.phrases)
         resultat["test_oral"] = {
@@ -260,7 +307,16 @@ def main(argv: list[str] | None = None) -> dict:
         **{f"n_{nom}": n for nom, n in par_source.items()},
         "n_apres_dedoublonnage": len(exemples),
     }
-    suivi = suivre(resultat, args.jeu, params, args.suivi, args.artefacts)
+    tags = None
+    copies = resultat.get("contrefactuel")
+    if copies is not None:
+        tags = {"augmentation": "augmentation contrefactuelle", "attribut_parasite": "vouvoiement"}
+        params |= {
+            "contrefactuel_part_sans_point_visee": PART_SANS_POINT,
+            "contrefactuel_graine": args.graine,
+            **{f"contrefactuel_n_{nom}": n for nom, n in copies.items()},
+        }
+    suivi = suivre(resultat, args.jeu, params, args.suivi, args.artefacts, tags)
     empreinte = exporter(resultat["modele"], args.export / args.jeu)
 
     for nom, n in par_source.items():
@@ -268,6 +324,14 @@ def main(argv: list[str] | None = None) -> dict:
     compte = Counter(e for _, e in exemples)
     print("Par étiquette : " + ", ".join(f"{e} {compte[e]}" for e in resultat["classes"]))
     print(f"{resultat['n_train']} en entraînement, {resultat['n_validation']} en validation")
+    if copies is not None:
+        part = copies["sans_point"] / copies["copies"] if copies["copies"] else 0.0
+        print(
+            f"Copies contrefactuelles : {copies['copies']} créées (comptées en entraînement), "
+            f"{copies['rejetees']} phrases rejetées (non convertibles), "
+            f"{copies['sans_vouvoiement']} sans vouvoiement, {copies['doublons']} doublons"
+        )
+        print(f"Copies sans « ? » final : {copies['sans_point']} ({part:.0%})")
     v = resultat["validation"]
     print(
         f"Validation : macro-F1 {v['macro_f1']:.3f} · rappel des questions "

@@ -185,6 +185,28 @@ Décisions du 8 décembre 2026.
     transcrit. Il ne compte pas comme un « ? ».
   - **Jeu scellé.** Il reste fermé jusqu'à ce choix et au test de bout en bout du
     jour 6. Il s'ouvre ensuite une seule fois par PC.
+- **Candidat B : augmentation contrefactuelle (T45, 25 décembre 2026, écrite avant
+  l'entraînement).** Jeu `challenger_b` de `entrainer.py`.
+  - **Attribut parasite : le vouvoiement.** 88 % des questions de MIAM contiennent
+    « vous » (T39). On copie donc ces questions au tutoiement, avec la même étiquette :
+    « Vous avez faim ? » donne « Tu as faim ? » (exemple inventé). Le pronom change, pas
+    la réponse : le modèle ne peut plus s'appuyer sur « vous » seul.
+  - **30 % des copies sans « ? » final** (graine 2026), pour imiter une transcription
+    qui perd la ponctuation.
+  - **Ne garder que le sûr.** La conversion suit une table courte
+    (`donnees/contrefactuel.py`) : 10 verbes irréguliers et une liste de verbes en -er,
+    au présent. Verbe ou temps hors de la table, genre inconnu après « votre »,
+    « avec vous » (il faudrait « toi »), accord au pluriel (« vous êtes prêts ») : la
+    phrase est rejetée. Une copie mal conjuguée apprendrait du faux français.
+  - **Validation intacte.** Le découpage est celui du challenger. Les copies sont
+    ajoutées après, côté entraînement, et seulement à partir de questions de MIAM déjà
+    en entraînement : copier une question de validation donnerait la réponse au modèle.
+    Aucune copie ne vient du DEV ni des jeux scellés.
+  - **Suivi.** Le run MLflow porte le tag `augmentation = augmentation contrefactuelle`,
+    la part visée, la graine et les comptes (copies, rejets, copies sans « ? »).
+  - **Limites.** Seules les questions sont copiées : le modèle pourrait apprendre le
+    raccourci inverse, « tu = question ». Les phrases rejetées gardent leur « vous »,
+    donc le raccourci est affaibli, pas supprimé. La gate (T46) dira si B fait mieux.
 
 ## Produit et cloud
 
