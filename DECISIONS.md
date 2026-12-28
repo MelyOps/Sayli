@@ -384,6 +384,18 @@ Décisions du 8 décembre 2026.
   hors du PC après chaque apply (il contient la clé du compte de stockage, voir T42).
   Un backend distant (un compte de stockage Azure avec verrouillage) serait l'étape
   suivante, notamment pour que les deux membres puissent faire un apply.
+- **Environnement Container Apps en mode standard (T44, 28 décembre 2026).** Azure a
+  créé l'environnement en mode « express », qui refuse le stockage
+  (`ExpressEnvironmentResourceNotSupported`). Ajouter le profil Consumption ne suffit
+  pas : il était déjà là. azurerm n'a pas d'argument pour ce mode, donc on impose le
+  mode standard (`environmentMode = "WorkloadProfiles"`) avec azapi, par un PATCH sur
+  l'environnement existant, sans le recréer ; Terraform ignore ensuite le profil
+  ajouté par Azure (`ignore_changes = [workload_profile]`). Sur un abonnement neuf, il
+  faut d'abord activer `Microsoft.App` et `Microsoft.ManagedIdentity`
+  (`az provider register`). Le premier apply a été interrompu : le compte de stockage
+  déjà créé a été repris avec `terraform import`, sans rien recréer. Un budget de 20 $
+  par mois a été créé à la main, avec des alertes à 50 % et 90 % : il prévient, il ne
+  coupe rien.
 
 ## Docker et transcription
 
