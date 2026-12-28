@@ -224,6 +224,29 @@ Décisions du 8 décembre 2026.
     gagnant comme il tournera dans l'API.
   - **Limite.** L'étape 1 ne peut pas refuser un hybride : la règle « ? » passe d'abord,
     donc son rappel des questions est au moins celui de R0. C'est l'étape 2 qui décide.
+- **Résultat de la gate (T46, 28 décembre 2026).** Le candidat A est retenu. Chiffres
+  complets : `docs/resultats/gate_2026-12-27.json` (date du fichier en heure UTC).
+  - **DEV agrandi** : 95 phrases, dont 20 questions, 8 consignes, 36 info et
+    31 hors_categorie.
+  - **Scores** :
+
+    | Modèle | Macro-F1 | Rappel des questions |
+    |---|---|---|
+    | R0 | 0,379 | 0,80 |
+    | R1 | 0,287 | 0,20 |
+    | A | 0,543 | 0,85 |
+    | B | 0,558 | 0,85 |
+
+  - **Écarts de macro-F1**, avec l'intervalle à 95 % :
+    A-R0 : +0,164 [+0,058 ; +0,261]. B-R0 : +0,179 [+0,070 ; +0,276].
+    B-A : +0,015 [+0,000 ; +0,044].
+  - **Pourquoi A.** B ne bat pas A d'au moins 0,05 avec un intervalle au-dessus de 0.
+    À égalité, le plus simple l'emporte.
+  - **Limites.** Pour A, les consignes (F1 0,40) et hors_categorie (F1 0,375) restent
+    faibles. La confusion entre info et hors_categorie est fréquente. Le DEV ne contient
+    que 8 consignes : leur score est fragile.
+  - **Suite.** Le jeu scellé s'ouvrira au jour 6, avec
+    `--final --hybride --modele models/challenger`.
 - **Orchestration avec Prefect plutôt qu'Airflow (T47, 28 décembre 2026).**
   `src/sayli/pipeline.py` enchaîne la vérification des données, l'entraînement des
   candidats A et B, la gate et l'export du gagnant.
@@ -245,6 +268,21 @@ Décisions du 8 décembre 2026.
     la ligne de code, car son message peut contenir un bout du fichier lu. La télémétrie
     est coupée et le flow ignore tout serveur Prefect distant réglé sur le poste.
   - **Limite.** Pas de planification ni d'alerte : il faut lancer la commande soi-même.
+- **Surveillance de la dérive par PSI (T48, 28 décembre 2026).** Le PSI compare la
+  répartition des cartes en production à celle du DEV. Mode d'emploi :
+  `docs/surveillance.md`.
+  - **Trois mesures, jamais le texte.** Chaque carte laisse une ligne de log JSON :
+    étiquette prédite, tranche de longueur (1-3, 4-8, 9-15, plus de 15 mots), et si la
+    règle « ? » a décidé. Une tranche plutôt que le nombre exact : on en dit le moins
+    possible sur la phrase. Un test vérifie qu'aucun mot n'arrive dans les logs.
+  - **Seuils habituels** : stable sous 0,1, à surveiller de 0,1 à 0,25, dérive au-dessus.
+  - **0,001 ajouté à chaque part**, pour qu'une catégorie absente ne provoque pas de
+    division par zéro.
+  - **Référence** : les prédictions du modèle en production sur le DEV agrandi, avec le
+    même découpage en cartes que l'API. Elle est à refaire à chaque changement de modèle.
+  - **Limites.** Le DEV est petit et enrichi en consignes (T38) : un écart sur les
+    étiquettes peut venir de là. Sous 100 cartes, le script prévient que le PSI est peu
+    fiable. Le PSI dit que quelque chose a bougé, pas que le modèle se trompe.
 
 ## Produit et cloud
 
@@ -382,6 +420,18 @@ Décisions du 8 décembre 2026.
   hors du PC après chaque apply (il contient la clé du compte de stockage, voir T42).
   Un backend distant (un compte de stockage Azure avec verrouillage) serait l'étape
   suivante, notamment pour que les deux membres puissent faire un apply.
+- **Environnement Container Apps en mode standard (T44, 28 décembre 2026).** Azure a
+  créé l'environnement en mode « express », qui refuse le stockage
+  (`ExpressEnvironmentResourceNotSupported`). Ajouter le profil Consumption ne suffit
+  pas : il était déjà là. azurerm n'a pas d'argument pour ce mode, donc on impose le
+  mode standard (`environmentMode = "WorkloadProfiles"`) avec azapi, par un PATCH sur
+  l'environnement existant, sans le recréer ; Terraform ignore ensuite le profil
+  ajouté par Azure (`ignore_changes = [workload_profile]`). Sur un abonnement neuf, il
+  faut d'abord activer `Microsoft.App` et `Microsoft.ManagedIdentity`
+  (`az provider register`). Le premier apply a été interrompu : le compte de stockage
+  déjà créé a été repris avec `terraform import`, sans rien recréer. Un budget de 20 $
+  par mois a été créé à la main, avec des alertes à 50 % et 90 % : il prévient, il ne
+  coupe rien.
 
 ## Docker et transcription
 

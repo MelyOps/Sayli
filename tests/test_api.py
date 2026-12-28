@@ -6,6 +6,7 @@ et le classifieur par la règle provisoire ou par FauxModele.
 
 import hashlib
 import io
+import json
 import logging
 import wave
 
@@ -309,6 +310,24 @@ def test_ni_audio_ni_texte_dans_les_logs(caplog):
     test.post("/analyser", json={"texte": "Tu viens ce soir ?"})
     for phrase in [*(s.texte for s in PHRASES_INVENTEES), "Tu viens ce soir ?", "octets audio"]:
         assert phrase not in caplog.text
+
+
+def test_une_ligne_de_mesures_par_carte_et_aucun_texte(capsys, caplog):
+    """Dérive (T48) : trois mesures par carte sur la sortie standard, et aucun mot du texte."""
+    caplog.set_level(logging.DEBUG)
+    test = client()
+    test.post("/analyser", json={"texte": "Zorglub mange. Tu connais Zorglub ?"})
+    test.post("/transcrire", files={"fichier": ("essai.webm", b"octets audio", "audio/webm")})
+    sortie = capsys.readouterr()
+    assert [json.loads(ligne) for ligne in sortie.out.splitlines()] == [
+        {"etiquette": "info", "longueur": "1-3", "regle": False},
+        {"etiquette": "question", "longueur": "1-3", "regle": True},
+        {"etiquette": "info", "longueur": "9-15", "regle": False},
+        {"etiquette": "question", "longueur": "4-8", "regle": True},
+    ]
+    tout = (sortie.out + sortie.err + caplog.text).lower()
+    for mot in ("zorglub", "mange", "connais", "dentiste", "mardi", "14h30", "café"):
+        assert mot not in tout
 
 
 # --- Le vrai décodage (PyAV, sans modèle Whisper) ---
