@@ -160,3 +160,14 @@ def test_runbook_rollback_charge_par_notre_fonction():
     assert "from sayli.modele.export import charger" in texte
     assert "warnings.simplefilter('error', InconsistentVersionWarning)" in texte
     assert "joblib.load(" not in texte
+
+
+def test_ci_job_a11y():
+    jobs = charger(RACINE / ".github" / "workflows" / "ci.yml")["jobs"]
+    a11y = jobs["a11y"]
+    assert a11y["permissions"] == {"contents": "read"}
+    assert "continue-on-error" not in a11y  # une violation doit faire échouer le job
+    scripts = [etape["run"] for etape in a11y["steps"] if "run" in etape]
+    assert scripts.index("playwright install --with-deps chromium") < scripts.index(
+        "pytest -q tests/e2e"
+    )
