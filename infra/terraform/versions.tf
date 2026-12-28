@@ -6,6 +6,11 @@ terraform {
       source  = "hashicorp/azurerm"
       version = "~> 4.0"
     }
+    # azapi : pour les réglages qu'azurerm n'expose pas (mode de l'environnement).
+    azapi = {
+      source  = "Azure/azapi"
+      version = "~> 2.0"
+    }
   }
 }
 
@@ -13,3 +18,6 @@ terraform {
 provider "azurerm" {
   features {}
 }
+
+# Même connexion qu'azurerm (variables ARM_*), aucun identifiant ici.
+provider "azapi" {}

@@ -19,6 +19,26 @@ resource "azurerm_container_app_environment" "sayli" {
   resource_group_name        = azurerm_resource_group.sayli.name
   log_analytics_workspace_id = azurerm_log_analytics_workspace.sayli.id
   tags                       = var.tags
+
+  # Azure ajoute lui-même le profil Consumption (mode standard) : Terraform ne doit ni
+  # le retirer ni recréer l'environnement.
+  lifecycle {
+    ignore_changes = [workload_profile]
+  }
+}
+
+# Azure a créé l'environnement en mode « express », qui refuse le stockage
+# (ExpressEnvironmentResourceNotSupported). azurerm n'a pas d'argument pour ce mode :
+# on le passe en mode standard (WorkloadProfiles) sur place, par un PATCH, sans le recréer.
+resource "azapi_resource_action" "environnement_standard" {
+  type        = "Microsoft.App/managedEnvironments@2026-07-01"
+  resource_id = azurerm_container_app_environment.sayli.id
+  method      = "PATCH"
+  body = {
+    properties = {
+      environmentMode = "WorkloadProfiles"
+    }
+  }
 }
 
 resource "azurerm_container_app" "sayli" {
@@ -27,6 +47,7 @@ resource "azurerm_container_app" "sayli" {
   resource_group_name          = azurerm_resource_group.sayli.name
   revision_mode                = "Single"
   tags                         = var.tags
+  depends_on                   = [azapi_resource_action.environnement_standard]
 
   template {
     min_replicas = 0

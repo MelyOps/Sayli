@@ -1,0 +1,210 @@
+{
+  "jeu": "dev_agrandi",
+  "date": "2026-12-27T23:29:08+00:00",
+  "n": 95,
+  "effectifs": {
+    "question": 20,
+    "consigne": 8,
+    "info": 36,
+    "hors_categorie": 31
+  },
+  "bootstrap": {
+    "tirages": 10000,
+    "graine": 2026,
+    "intervalle": "centiles 2,5 et 97,5"
+  },
+  "marge_b_sur_a": 0.05,
+  "sha256_modeles": {
+    "R1": "a6053afa5fdcf8b522b4bfc6dca16506acff64fc73012a86128fa09bdace1a71",
+    "A": "b08bdaad280d63b2d6c277e18cd51cc865756134fbe2170f02c0fd54f02e98b0",
+    "B": "fb1a44bdbb5f01d4c7f0eef23613d00e5b12ec0121af3e2785d96da73e0767a0"
+  },
+  "sha256_dev": {
+    "consensus": "768cd5a33386509c19467d03cd6ea5eaf3b16da33cd7b292e6c073f9dc6761ac",
+    "phrases": "172a0f19b57ac4a28223d013fc7d306236ffa5e0a6222d559e4715509c860805"
+  },
+  "ordre_confusion": [
+    "question",
+    "consigne",
+    "info",
+    "hors_categorie"
+  ],
+  "scores": {
+    "R0": {
+      "macro_f1": 0.378743961352657,
+      "rappel_question": 0.8,
+      "exactitude": 0.5473684210526316,
+      "f1_par_classe": {
+        "question": 0.8888888888888888,
+        "consigne": 0.0,
+        "info": 0.6260869565217392,
+        "hors_categorie": 0.0
+      },
+      "confusion": [
+        [
+          16,
+          0,
+          4,
+          0
+        ],
+        [
+          0,
+          0,
+          8,
+          0
+        ],
+        [
+          0,
+          0,
+          36,
+          0
+        ],
+        [
+          0,
+          0,
+          31,
+          0
+        ]
+      ]
+    },
+    "R1": {
+      "macro_f1": 0.28680830039525695,
+      "rappel_question": 0.2,
+      "exactitude": 0.3157894736842105,
+      "f1_par_classe": {
+        "question": 0.2857142857142857,
+        "consigne": 0.21428571428571427,
+        "info": 0.2608695652173913,
+        "hors_categorie": 0.38636363636363635
+      },
+      "confusion": [
+        [
+          4,
+          3,
+          0,
+          13
+        ],
+        [
+          0,
+          3,
+          1,
+          4
+        ],
+        [
+          1,
+          6,
+          6,
+          23
+        ],
+        [
+          3,
+          8,
+          3,
+          17
+        ]
+      ]
+    },
+    "A": {
+      "macro_f1": 0.5427976190476191,
+      "rappel_question": 0.85,
+      "exactitude": 0.5578947368421052,
+      "f1_par_classe": {
+        "question": 0.8095238095238095,
+        "consigne": 0.4,
+        "info": 0.5866666666666667,
+        "hors_categorie": 0.375
+      },
+      "confusion": [
+        [
+          17,
+          0,
+          2,
+          1
+        ],
+        [
+          0,
+          5,
+          2,
+          1
+        ],
+        [
+          2,
+          6,
+          22,
+          6
+        ],
+        [
+          3,
+          6,
+          13,
+          9
+        ]
+      ]
+    },
+    "B": {
+      "macro_f1": 0.5577432712215321,
+      "rappel_question": 0.85,
+      "exactitude": 0.5684210526315789,
+      "f1_par_classe": {
+        "question": 0.8095238095238095,
+        "consigne": 0.43478260869565216,
+        "info": 0.5866666666666667,
+        "hors_categorie": 0.4
+      },
+      "confusion": [
+        [
+          17,
+          0,
+          2,
+          1
+        ],
+        [
+          0,
+          5,
+          2,
+          1
+        ],
+        [
+          2,
+          5,
+          22,
+          7
+        ],
+        [
+          3,
+          5,
+          13,
+          10
+        ]
+      ]
+    }
+  },
+  "comparaisons": {
+    "A-R0": {
+      "ecart": 0.16405365769496216,
+      "ic95_bas": 0.05815901073259121,
+      "ic95_haut": 0.2611355900696477
+    },
+    "B-R0": {
+      "ecart": 0.17899930986887513,
+      "ic95_bas": 0.07016993547247737,
+      "ic95_haut": 0.27639294453839053
+    },
+    "B-A": {
+      "ecart": 0.014945652173912971,
+      "ic95_bas": 0.0,
+      "ic95_haut": 0.044068570187515956
+    },
+    "R1-R0": {
+      "ecart": -0.09193566095740002,
+      "ic95_bas": -0.20491830491432125,
+      "ic95_haut": 0.015484014272445792
+    }
+  },
+  "retenu": "A",
+  "raisons": [
+    "A passe les étapes 1 et 2 : écart de macro-F1 +0,164, intervalle à 95 % [+0,058 ; +0,261] par rapport à R0",
+    "B passe les étapes 1 et 2 : écart de macro-F1 +0,179, intervalle à 95 % [+0,070 ; +0,276] par rapport à R0",
+    "étape 3 : B ne bat pas A d'au moins 0,050 avec un intervalle au-dessus de 0 (écart de macro-F1 +0,015, intervalle à 95 % [+0,000 ; +0,044]), le plus simple l'emporte"
+  ]
+}

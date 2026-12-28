@@ -61,6 +61,9 @@ resource "azurerm_container_app_environment_storage" "modeles" {
   share_name                   = azurerm_storage_share.modeles.name
   access_key                   = azurerm_storage_account.modeles.primary_access_key
   access_mode                  = "ReadOnly"
+
+  # Le mode express refuse le stockage : attendre le passage en mode standard.
+  depends_on = [azapi_resource_action.environnement_standard]
 }
 
 # Qui lit, écrit ou supprime dans le partage : journal dans Log Analytics (30 jours).

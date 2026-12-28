@@ -246,5 +246,8 @@ models/
 .terraform/
 *.tfstate
 *.tfstate.*
+# Un plan enregistré peut contenir la clé du compte de stockage.
+tfplan*
+*.tfplan
 *.tfvars
 crash.log

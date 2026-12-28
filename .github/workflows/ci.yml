@@ -26,7 +26,25 @@ jobs:
       - run: pip install -r requirements.txt -r requirements-dev.txt
       - run: ruff check .
       - run: ruff format --check .
-      - run: pytest -q
+      # Les tests e2e ont besoin d'un navigateur : ils tournent dans le job a11y.
+      - run: pytest -q --ignore=tests/e2e
+
+  a11y:
+    name: a11y
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt -r requirements-dev.txt
+      # La version de Chromium est fixée par celle de playwright (requirements-dev.txt).
+      - run: playwright install --with-deps chromium
+      - run: pytest -q tests/e2e
 
   gitleaks:
     name: gitleaks
