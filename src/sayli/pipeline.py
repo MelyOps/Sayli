@@ -9,6 +9,7 @@ Le flow « entrainement » n'a pas de logique à lui : il appelle les scripts ex
 - Un chemin qui désigne un jeu scellé arrête le flow avant la première tâche.
 - La gate ne se lance qu'une fois : si un résultat existe déjà, le flow s'arrête avant
   l'entraînement, pour ne pas remplacer les modèles déjà jugés.
+- Un rejeu (--resultats changé) doit aussi changer --modeles et --gagnant.
 - Les logs ne contiennent que des nombres, jamais une phrase, même en cas d'erreur.
 """
 
@@ -97,6 +98,28 @@ def refuser_jeux_scelles(chemins: Chemins) -> None:
     tous += chemins.miam.glob("*.csv")
     gate_candidats.refuser_scelle(*tous)
     entrainer.verifier_pas_scelle(*tous)
+
+
+@sans_texte
+def refuser_rejeu_incomplet(chemins: Chemins) -> None:
+    """Avec un autre dossier de résultats, les modèles doivent aussi aller ailleurs.
+
+    Sans résultat dans ce dossier, la règle « une seule gate » ne protège plus les modèles.
+    """
+
+    def par_defaut(nom: str) -> bool:
+        return getattr(chemins, nom).resolve() == getattr(Chemins, nom).resolve()
+
+    if par_defaut("resultats"):
+        return
+    risques = {"modeles": "le modèle jugé", "gagnant": "le modèle gagnant"}
+    oublis = [nom for nom in risques if par_defaut(nom)]
+    if oublis:
+        options = " et ".join(f"--{nom}" for nom in oublis)
+        raise ErreurPipeline(
+            f"--resultats a changé, il faut aussi changer {options} : "
+            f"sinon on écraserait {' et '.join(risques[n] for n in oublis)}."
+        )
 
 
 def compter_lignes(chemin: Path) -> int:
@@ -195,6 +218,7 @@ def exporter_gagnant(retenu: str, empreinte: str, chemins: Chemins) -> str:
 def entrainement(chemins: Chemins) -> dict[str, str]:
     """Les étapes, l'une après l'autre. Une erreur arrête tout ce qui suit."""
     refuser_jeux_scelles(chemins)
+    refuser_rejeu_incomplet(chemins)
     verifier_donnees(chemins)
     for jeu in CANDIDATS.values():
         entrainer_candidat(jeu, chemins)

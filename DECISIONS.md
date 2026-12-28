@@ -247,6 +247,21 @@ Décisions du 8 décembre 2026.
     que 8 consignes : leur score est fragile.
   - **Suite.** Le jeu scellé s'ouvrira au jour 6, avec
     `--final --hybride --modele models/challenger`.
+- **Surveillance de la dérive par PSI (T48, 28 décembre 2026).** Le PSI compare la
+  répartition des cartes en production à celle du DEV. Mode d'emploi :
+  `docs/surveillance.md`.
+  - **Trois mesures, jamais le texte.** Chaque carte laisse une ligne de log JSON :
+    étiquette prédite, tranche de longueur (1-3, 4-8, 9-15, plus de 15 mots), et si la
+    règle « ? » a décidé. Une tranche plutôt que le nombre exact : on en dit le moins
+    possible sur la phrase. Un test vérifie qu'aucun mot n'arrive dans les logs.
+  - **Seuils habituels** : stable sous 0,1, à surveiller de 0,1 à 0,25, dérive au-dessus.
+  - **0,001 ajouté à chaque part**, pour qu'une catégorie absente ne provoque pas de
+    division par zéro.
+  - **Référence** : les prédictions du modèle en production sur le DEV agrandi, avec le
+    même découpage en cartes que l'API. Elle est à refaire à chaque changement de modèle.
+  - **Limites.** Le DEV est petit et enrichi en consignes (T38) : un écart sur les
+    étiquettes peut venir de là. Sous 100 cartes, le script prévient que le PSI est peu
+    fiable. Le PSI dit que quelque chose a bougé, pas que le modèle se trompe.
 - **Orchestration avec Prefect plutôt qu'Airflow (T47, 28 décembre 2026).**
   `src/sayli/pipeline.py` enchaîne la vérification des données, l'entraînement des
   candidats A et B, la gate et l'export du gagnant.
@@ -267,22 +282,18 @@ Décisions du 8 décembre 2026.
     Les logs n'ont que des nombres, et une erreur inattendue n'y laisse que son type et
     la ligne de code, car son message peut contenir un bout du fichier lu. La télémétrie
     est coupée et le flow ignore tout serveur Prefect distant réglé sur le poste.
+  - **Gate officielle et rejeu.** La gate officielle a été lancée à la main, avant le flow.
+    Un rejeu vérifie que le pipeline est reproductible, sans changer la décision. Il se
+    fait dans un dossier à part :
+
+    ```bash
+    mkdir -p /tmp/demo
+    python -m sayli.pipeline --modeles /tmp/demo/models --gagnant /tmp/demo/models/gagnant --resultats /tmp/demo/resultats --suivi sqlite:////tmp/demo/mlflow.db --artefacts /tmp/demo/mlruns
+    ```
+
+    Si `--resultats` change, `--modeles` et `--gagnant` doivent changer aussi. Sinon le flow
+    refuse de démarrer : il écraserait le modèle jugé ou le modèle gagnant.
   - **Limite.** Pas de planification ni d'alerte : il faut lancer la commande soi-même.
-- **Surveillance de la dérive par PSI (T48, 28 décembre 2026).** Le PSI compare la
-  répartition des cartes en production à celle du DEV. Mode d'emploi :
-  `docs/surveillance.md`.
-  - **Trois mesures, jamais le texte.** Chaque carte laisse une ligne de log JSON :
-    étiquette prédite, tranche de longueur (1-3, 4-8, 9-15, plus de 15 mots), et si la
-    règle « ? » a décidé. Une tranche plutôt que le nombre exact : on en dit le moins
-    possible sur la phrase. Un test vérifie qu'aucun mot n'arrive dans les logs.
-  - **Seuils habituels** : stable sous 0,1, à surveiller de 0,1 à 0,25, dérive au-dessus.
-  - **0,001 ajouté à chaque part**, pour qu'une catégorie absente ne provoque pas de
-    division par zéro.
-  - **Référence** : les prédictions du modèle en production sur le DEV agrandi, avec le
-    même découpage en cartes que l'API. Elle est à refaire à chaque changement de modèle.
-  - **Limites.** Le DEV est petit et enrichi en consignes (T38) : un écart sur les
-    étiquettes peut venir de là. Sous 100 cartes, le script prévient que le PSI est peu
-    fiable. Le PSI dit que quelque chose a bougé, pas que le modèle se trompe.
 
 ## Produit et cloud
 

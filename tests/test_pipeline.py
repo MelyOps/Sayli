@@ -180,6 +180,37 @@ def test_gate_deja_lancee_les_modeles_ne_bougent_pas(chemins, appels):
     assert appels == []
 
 
+@pytest.fixture
+def defauts(tmp_path, monkeypatch):
+    """Dossiers par défaut fictifs : même si le refus casse, le vrai models/ ne risque rien."""
+    racine = tmp_path / "defaut"
+    for nom, dossier in {
+        "modeles": racine / "models",
+        "gagnant": racine / "models" / "gagnant",
+        "resultats": racine / "resultats",
+    }.items():
+        monkeypatch.setattr(pl.Chemins, nom, dossier)
+    return racine
+
+
+@pytest.mark.parametrize(
+    ("oubli", "risque"), [("modeles", "le modèle jugé"), ("gagnant", "le modèle gagnant")]
+)
+def test_rejeu_avec_un_oubli_refuse(chemins, defauts, appels, oubli, risque):
+    incomplet = replace(chemins, **{oubli: getattr(pl.Chemins, oubli)})
+    with pytest.raises(SystemExit, match=f"changer --{oubli} : sinon on écraserait {risque}"):
+        pl.main(options(incomplet))
+    assert appels == []
+    assert not defauts.exists()
+
+
+def test_rejeu_complet_ou_dossiers_par_defaut_acceptes(chemins, defauts):
+    pl.refuser_rejeu_incomplet(chemins)
+    pl.refuser_rejeu_incomplet(
+        replace(chemins, **{n: getattr(pl.Chemins, n) for n in ("modeles", "gagnant", "resultats")})
+    )
+
+
 @pytest.mark.parametrize("champ", ["miam", "consignes", "dailydialog", "consensus", "phrases"])
 def test_chemin_interdit_refuse_avant_toute_tache(chemins, appels, champ, tmp_path):
     mauvais = replace(chemins, **{champ: tmp_path / "scelle" / "jeu.csv"})
