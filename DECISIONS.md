@@ -262,6 +262,38 @@ Décisions du 8 décembre 2026.
   - **Limites.** Le DEV est petit et enrichi en consignes (T38) : un écart sur les
     étiquettes peut venir de là. Sous 100 cartes, le script prévient que le PSI est peu
     fiable. Le PSI dit que quelque chose a bougé, pas que le modèle se trompe.
+- **Orchestration avec Prefect plutôt qu'Airflow (T47, 28 décembre 2026).**
+  `src/sayli/pipeline.py` enchaîne la vérification des données, l'entraînement des
+  candidats A et B, la gate et l'export du gagnant.
+  - **Pourquoi Prefect.** Airflow est la référence historique, mais il demande un
+    ordonnanceur, une base de données et un serveur qui tournent en permanence. Prefect
+    se lance comme un simple script (`python -m sayli.pipeline`) : le temps du run, il
+    démarre seul un petit service local, puis l'arrête. C'est assez pour deux personnes,
+    un PC et un entraînement lancé à la main.
+  - **Dépendance de développement seulement** (`requirements-dev.txt`) : l'image Docker
+    n'entraîne rien, elle n'a pas besoin de Prefect.
+  - **Pas de copie de code.** Les tâches appellent `entrainer.py` et `gate_candidats.py`.
+    Le gagnant est copié octet pour octet dans `models/gagnant/` : son SHA-256 est celui
+    que la gate a jugé.
+  - **Une étape qui échoue arrête la suite.** Si la gate plante ou si aucun candidat ne
+    passe, rien n'est exporté. Aucune relance automatique, car la gate ne se lance qu'une
+    fois : si un résultat existe déjà, le flow s'arrête avant l'entraînement.
+  - **Vie privée.** Un chemin vers un jeu scellé arrête le flow avant la première tâche.
+    Les logs n'ont que des nombres, et une erreur inattendue n'y laisse que son type et
+    la ligne de code, car son message peut contenir un bout du fichier lu. La télémétrie
+    est coupée et le flow ignore tout serveur Prefect distant réglé sur le poste.
+  - **Gate officielle et rejeu.** La gate officielle a été lancée à la main, avant le flow.
+    Un rejeu vérifie que le pipeline est reproductible, sans changer la décision. Il se
+    fait dans un dossier à part :
+
+    ```bash
+    mkdir -p /tmp/demo
+    python -m sayli.pipeline --modeles /tmp/demo/models --gagnant /tmp/demo/models/gagnant --resultats /tmp/demo/resultats --suivi sqlite:////tmp/demo/mlflow.db --artefacts /tmp/demo/mlruns
+    ```
+
+    Si `--resultats` change, `--modeles` et `--gagnant` doivent changer aussi. Sinon le flow
+    refuse de démarrer : il écraserait le modèle jugé ou le modèle gagnant.
+  - **Limite.** Pas de planification ni d'alerte : il faut lancer la commande soi-même.
 
 ## Produit et cloud
 
