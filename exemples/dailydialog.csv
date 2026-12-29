@@ -1,21 +1,21 @@
 texte,etiquette
-Tu as déjà visité ce musée ?,question
-Vous voulez boire quelque chose ?,question
-On se retrouve où ?,question
-Tu as trouvé un appartement ?,question
-Est-ce que vous avez une réservation ?,question
-Je cherche un nouvel emploi.,info
-Le restaurant est plein ce soir.,info
-J'ai commencé un cours de cuisine.,info
-La vente se termine dimanche.,info
-Mon vol part très tôt.,info
-Gare-toi derrière le magasin.,consigne
-Réservez une table pour quatre.,consigne
-Apporte un dessert samedi.,consigne
-"Notez mon adresse, s'il vous plaît.",consigne
-Préviens-moi si tu es en retard.,consigne
-"Ah oui, d'accord.",hors_categorie
-"Super, merci !",hors_categorie
-Oh là là.,hors_categorie
-"Bon, eh bien.",hors_categorie
-"Hum, je vois.",hors_categorie
+Tu as déjà essayé de faire du pain au levain ?,question
+Vous préférez la chambre côté jardin ou côté cour ?,question
+Tu sais combien de temps cuit une citrouille entière ?,question
+Vous avez une prise libre pour mon chargeur ?,question
+On a encore la recette du gâteau aux noisettes ?,question
+J'ai commencé à apprendre l'accordéon le mois dernier.,info
+La location de kayaks ferme à cause des orages.,info
+Mon cousin collectionne les boîtes de sardines anciennes.,info
+Le gîte a une cheminée mais pas de bois.,info
+Notre vol fait escale pendant six heures.,info
+Garez la camionnette derrière la grange.,consigne
+Apporte ta lampe de poche pour la balade nocturne.,consigne
+Écrivez votre nom sur la boîte de gâteaux.,consigne
+Passe chercher le bouquet avant midi.,consigne
+Réglez la note à la réception avant dix heures.,consigne
+"Ah ben ça, je ne m'y attendais pas.",hors_categorie
+"Oh, la vache.",hors_categorie
+"Eh bien, voilà autre chose.",hors_categorie
+"Hmm, pourquoi pas, après tout.",hors_categorie
+"Ouh là, doucement.",hors_categorie

@@ -1,61 +1,61 @@
 Utterance,Dialogue_Act
-Tu as vu mes lunettes ?,ask
-Est-ce que le magasin est ouvert ?,ask
-Vous avez l'heure ?,ask
-Tu as mangé à midi ?,ask
-Il reste de la place dans le bus ?,ask
-Est-ce que tu as fini le rapport ?,ask
-Vous prenez la carte bancaire ?,ask
-Tu as pensé à acheter du lait ?,ask
-Est-ce que la réunion est annulée ?,ask
-Tu as bien dormi ?,ask
-Vous savez à quelle heure ça commence ?,ask
-Est-ce que le colis est arrivé ?,ask
-Tu as rappelé le plombier ?,ask
-On part à quelle heure demain ?,ask
-Est-ce que tu veux venir avec nous ?,ask
-Vous avez trouvé facilement ?,ask
-Tu as reçu mon message ?,ask
-Est-ce que le train a du retard ?,ask
-Combien coûte ce billet ?,ask
-Tu connais le code de la porte ?,ask
-Est-ce qu'il faut réserver ?,ask
-Vous voulez un sac ?,ask
-Tu as pris ton parapluie ?,ask
-Pourquoi la boutique est fermée ?,ask
-Comment tu rentres ce soir ?,ask
-Le bus passe toutes les dix minutes.,inform
-J'ai fini mon travail plus tôt.,inform
-La boulangerie ferme à midi le lundi.,inform
-Mon téléphone n'a plus de batterie.,inform
-Il fait très froid ce matin.,inform
-Le rendez-vous est à quinze heures.,inform
-J'ai oublié mes clés au bureau.,inform
-La salle de sport est fermée pour travaux.,inform
-Le film commence dans vingt minutes.,inform
-Nous avons reçu la facture hier.,inform
-Le médecin est en retard aujourd'hui.,inform
-J'ai acheté des pommes au marché.,inform
-La réunion a été déplacée à jeudi.,inform
-Il n'y a plus de pain.,inform
-Le chauffage marche de nouveau.,inform
-Mon frère arrive par le train de midi.,inform
-La piscine ouvre à neuf heures.,inform
-J'ai laissé la voiture au garage.,inform
-Le colis a été livré chez le voisin.,inform
-Il pleut depuis ce matin.,inform
-La pharmacie de garde est ouverte.,inform
-J'ai changé de numéro de téléphone.,inform
-Le concert est complet.,inform
-Les enfants sont à l'école.,inform
-Le plombier passe vendredi.,inform
-Bonjour à tous.,greet
-"Salut, ça va ?",greet
-Bonsoir.,greet
-Au revoir et bonne soirée.,greet
-Coucou !,greet
-Bonne journée.,greet
-Merci beaucoup.,greet
-À bientôt.,greet
-Salut tout le monde.,greet
-Bonjour madame.,greet
+Tu as retrouvé la clé du cadenas vert de la cave ?,ask
+Vous pouvez me dire si la machine à café du deuxième prend encore les jetons ?,ask
+Est-ce que le rideau de fer de l'atelier remonte toujours de travers ?,ask
+Tu as gardé le ticket de la perceuse qu'on a rendue ?,ask
+Vous savez qui a repeint la boîte aux lettres en orange ?,ask
+Combien de bocaux de cornichons il reste sur l'étagère du haut ?,ask
+Tu as pensé à dégivrer le petit congélateur du garage ?,ask
+Est-ce que la tondeuse démarre mieux depuis qu'on a changé la bougie ?,ask
+Vous avez reçu le devis pour la gouttière qui fuit ?,ask
+Pourquoi le minuteur du four sonne deux fois ?,ask
+Tu sais où est passé le tournevis à manche jaune ?,ask
+Est-ce que vous servez encore la tarte à la rhubarbe le mercredi ?,ask
+Tu as noté le numéro de l'antiquaire qui vend des horloges ?,ask
+Vous voulez le carton des guirlandes ou celui des bougies ?,ask
+Est-ce que la lampe du couloir clignote encore chez toi ?,ask
+Tu as arrosé le citronnier qui est sur le balcon ?,ask
+Combien de crêpes il faut prévoir pour la kermesse ?,ask
+Vous acceptez les vélos pliants dans l'ascenseur ?,ask
+Tu as rendu la scie sauteuse au voisin du dessous ?,ask
+Est-ce que le marchand de fromages revient jeudi prochain ?,ask
+Comment tu as réussi à décoller l'autocollant du frigo ?,ask
+Vous savez si la piscine prête des bonnets de bain ?,ask
+Tu as compté les chaises pliantes dans la remise ?,ask
+Est-ce que le perroquet du gardien parle encore la nuit ?,ask
+À quelle heure vous livrez les sacs de terreau ?,ask
+Le robinet de la buanderie goutte de nouveau depuis lundi.,inform
+J'ai rangé les boutons de rechange dans la boîte à biscuits bleue.,inform
+La photocopieuse du rez-de-chaussée imprime tout en rose.,inform
+Mon vélo a crevé deux fois sur le même chemin de gravier.,inform
+Le chat des voisins dort dans notre panier à linge.,inform
+On a gagné un jambon à la tombola de l'association.,inform
+La serrure de la remise grince quand il pleut.,inform
+J'ai fini le puzzle de mille pièces avec la montgolfière.,inform
+Le facteur a laissé un avis de passage pour un colis de graines.,inform
+La bouilloire coupe toute seule avant de bouillir.,inform
+Il manque trois pions noirs dans le jeu de dames.,inform
+Le marché aux puces est reporté à cause du vent.,inform
+Mon réveil sonne avec dix minutes d'avance depuis le changement d'heure.,inform
+Les hirondelles ont refait leur nid sous le balcon.,inform
+J'ai trouvé une pièce de deux euros dans la poche du vieux manteau.,inform
+La cafetière italienne a perdu son joint.,inform
+Le cours de poterie commence plus tard à cause du four.,inform
+On a reçu deux cartons de cahiers au lieu d'un.,inform
+La plante grasse de l'accueil a fait une fleur.,inform
+Le portail automatique s'ouvre tout seul la nuit.,inform
+J'ai repeint le tabouret de la cuisine en vert sapin.,inform
+Le distributeur de la gare ne rend plus la monnaie.,inform
+Les clés de la camionnette sont accrochées près du thermostat.,inform
+La chorale répète dans la salle des fêtes ce trimestre.,inform
+Mon ordinateur fait un bruit de ventilateur quand j'ouvre le tableur.,inform
+Bonjour à toute l'équipe de la cantine.,greet
+Salut les voisins du quatrième !,greet
+Bonsoir et merci d'être venus malgré la neige.,greet
+Coucou la compagnie !,greet
+Au revoir et bon courage pour le déménagement.,greet
+Bonne fin de semaine à vous tous.,greet
+Merci mille fois pour les confitures.,greet
+À la semaine prochaine pour la répétition.,greet
+"Bonjour messieurs dames, bon appétit.",greet
+"Salut, et bonne chance pour ton examen de conduite !",greet
