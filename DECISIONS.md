@@ -334,6 +334,15 @@ Décisions du 8 décembre 2026.
     valises » donne encore un bouton maladroit.
   - Des phrases essayées par l'équipe ont servi à écrire ces règles : elles ne
     mesurent donc pas la qualité des boutons.
+  - **Essai à l'aveugle (29 décembre 2026).** 10 phrases inventées par l'autre membre
+    de l'équipe (yasmine-chikh), passées dans Sayli avec le modèle A. Ce n'est pas une
+    utilisatrice : elle ne connaissait pas les règles, mais elle connaît Sayli. Règle
+    fixée avant : 1 point si elle dirait vraiment au moins un des boutons, et si aucun
+    n'est gênant. Elle a noté elle-même : 8 sur 10.
+  - Les deux échecs : une info prise pour une consigne par le modèle, donc avec les
+    boutons d'une consigne ; une bonne nouvelle avec « Oh non » et « Haha ». Rien n'a
+    été corrigé après la note. 10 phrases et une seule personne : c'est un essai, pas
+    une mesure solide.
 - **Tutoiement** détecté dans la phrase ; par défaut, vouvoiement.
 - **Découpage** : pauses de Whisper et . ? ! ; pas de coupure après M., Mme, Dr. ;
   « … » ne coupe pas. Chaque phrase fait sa carte, même courte comme « Attends. »
