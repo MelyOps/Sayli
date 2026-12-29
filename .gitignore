@@ -249,5 +249,7 @@ models/
 # Un plan enregistré peut contenir la clé du compte de stockage.
 tfplan*
 *.tfplan
+# Sorties de `make demo` (modèle « démo », phrases inventées) : jamais dans Git.
+demo_sortie/
 *.tfvars
 crash.log

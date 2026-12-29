@@ -1,0 +1,21 @@
+texte,etiquette
+Tu as déjà visité ce musée ?,question
+Vous voulez boire quelque chose ?,question
+On se retrouve où ?,question
+Tu as trouvé un appartement ?,question
+Est-ce que vous avez une réservation ?,question
+Je cherche un nouvel emploi.,info
+Le restaurant est plein ce soir.,info
+J'ai commencé un cours de cuisine.,info
+La vente se termine dimanche.,info
+Mon vol part très tôt.,info
+Gare-toi derrière le magasin.,consigne
+Réservez une table pour quatre.,consigne
+Apporte un dessert samedi.,consigne
+"Notez mon adresse, s'il vous plaît.",consigne
+Préviens-moi si tu es en retard.,consigne
+"Ah oui, d'accord.",hors_categorie
+"Super, merci !",hors_categorie
+Oh là là.,hors_categorie
+"Bon, eh bien.",hors_categorie
+"Hum, je vois.",hors_categorie

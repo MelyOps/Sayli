@@ -1,0 +1,61 @@
+Utterance,Dialogue_Act
+Tu as vu mes lunettes ?,ask
+Est-ce que le magasin est ouvert ?,ask
+Vous avez l'heure ?,ask
+Tu as mangé à midi ?,ask
+Il reste de la place dans le bus ?,ask
+Est-ce que tu as fini le rapport ?,ask
+Vous prenez la carte bancaire ?,ask
+Tu as pensé à acheter du lait ?,ask
+Est-ce que la réunion est annulée ?,ask
+Tu as bien dormi ?,ask
+Vous savez à quelle heure ça commence ?,ask
+Est-ce que le colis est arrivé ?,ask
+Tu as rappelé le plombier ?,ask
+On part à quelle heure demain ?,ask
+Est-ce que tu veux venir avec nous ?,ask
+Vous avez trouvé facilement ?,ask
+Tu as reçu mon message ?,ask
+Est-ce que le train a du retard ?,ask
+Combien coûte ce billet ?,ask
+Tu connais le code de la porte ?,ask
+Est-ce qu'il faut réserver ?,ask
+Vous voulez un sac ?,ask
+Tu as pris ton parapluie ?,ask
+Pourquoi la boutique est fermée ?,ask
+Comment tu rentres ce soir ?,ask
+Le bus passe toutes les dix minutes.,inform
+J'ai fini mon travail plus tôt.,inform
+La boulangerie ferme à midi le lundi.,inform
+Mon téléphone n'a plus de batterie.,inform
+Il fait très froid ce matin.,inform
+Le rendez-vous est à quinze heures.,inform
+J'ai oublié mes clés au bureau.,inform
+La salle de sport est fermée pour travaux.,inform
+Le film commence dans vingt minutes.,inform
+Nous avons reçu la facture hier.,inform
+Le médecin est en retard aujourd'hui.,inform
+J'ai acheté des pommes au marché.,inform
+La réunion a été déplacée à jeudi.,inform
+Il n'y a plus de pain.,inform
+Le chauffage marche de nouveau.,inform
+Mon frère arrive par le train de midi.,inform
+La piscine ouvre à neuf heures.,inform
+J'ai laissé la voiture au garage.,inform
+Le colis a été livré chez le voisin.,inform
+Il pleut depuis ce matin.,inform
+La pharmacie de garde est ouverte.,inform
+J'ai changé de numéro de téléphone.,inform
+Le concert est complet.,inform
+Les enfants sont à l'école.,inform
+Le plombier passe vendredi.,inform
+Bonjour à tous.,greet
+"Salut, ça va ?",greet
+Bonsoir.,greet
+Au revoir et bonne soirée.,greet
+Coucou !,greet
+Bonne journée.,greet
+Merci beaucoup.,greet
+À bientôt.,greet
+Salut tout le monde.,greet
+Bonjour madame.,greet

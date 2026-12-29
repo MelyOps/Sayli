@@ -28,6 +28,8 @@ jobs:
       - run: ruff format --check .
       # Les tests e2e ont besoin d'un navigateur : ils tournent dans le job a11y.
       - run: pytest -q --ignore=tests/e2e
+      # Entraînement de bout en bout sur les phrases inventées de exemples/ (T62).
+      - run: make demo
 
   a11y:
     name: a11y
