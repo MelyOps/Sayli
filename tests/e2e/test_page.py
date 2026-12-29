@@ -24,7 +24,7 @@ axe_sync = pytest.importorskip("axe_playwright_python.sync_playwright")
 expect = playwright_sync.expect
 
 PHRASE = "Tu viens demain ?"
-BOUTONS = ["Oui", "Non", "Je ne sais pas", "Une minute", "Tu peux répéter ?"]
+BOUTONS = ["Oui", "Non", "Je ne sais pas", "Une minute", "Autre…", "Tu peux répéter ?"]
 IMPACTS_BLOQUANTS = {"serious", "critical"}
 
 

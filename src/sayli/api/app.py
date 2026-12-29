@@ -163,13 +163,17 @@ def creer_app(
     def en_cartes(segments: list[Segment]) -> list[CarteRendue]:
         cartes = decouper(segments)
         etiquettes = application.state.classer([c.texte for c in cartes])
+        # Registre (tu ou vous) : toutes les cartes réunies servent de contexte.
+        contexte = " ".join(c.texte for c in cartes)
         rendues = []
         for carte, etiquette in zip(cartes, etiquettes, strict=True):
             if etiquette not in ETIQUETTES:
                 raise HTTPException(500, "Le modèle a renvoyé une étiquette inconnue.")
             rendues.append(
                 CarteRendue(
-                    texte=carte.texte, etiquette=etiquette, boutons=boutons(etiquette, carte.texte)
+                    texte=carte.texte,
+                    etiquette=etiquette,
+                    boutons=boutons(etiquette, carte.texte, contexte),
                 )
             )
             journaliser(carte.texte, etiquette)

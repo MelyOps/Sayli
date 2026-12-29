@@ -307,6 +307,30 @@ Décisions du 8 décembre 2026.
   Question ouverte : Je ne sais pas, Une minute, Répéter, Autre… Question « X ou Y » :
   X, Y, Je ne sais pas, Une minute, Répéter. Consigne : D'accord, Je m'en occupe,
   Pas maintenant, Répéter. Info : Compris, Merci, Répéter.
+- **Boutons plus naturels (T56 et T58, 29 décembre 2026).** Toujours des règles fixes,
+  aucune réponse générée, aucun emoji. « Autre… » est sur toutes les cartes, juste
+  avant Répéter, qui reste le dernier.
+  - Questions : « ou pas », « ou non », « oui ou non », « ou quoi » donnent Oui, Non.
+    Une liste de trois choix ou plus (« du thé, du café ou du jus ») devient une
+    question ouverte : on ne cache jamais un choix. « X ou Y » ne donne deux boutons
+    que si X et Y font 3 mots ou moins, sans sujet (tu, t', je, j', on, il, elle,
+    ils, elles, nous, vous, ça, c'est) ; sinon la question est ouverte. « Tu sais
+    quoi ? » (quoi en fin de phrase) : Non, quoi ? et Dis-moi (Dites-moi au
+    vouvoiement). « Tu sais où… ? » : Oui, Non, où ? et Aucune idée.
+  - Info et hors catégorie, ordre fixe : Sérieux ?, Oh non, Haha, Ok (tu) ou Ah bon ?,
+    Ah mince, Je vois, D'accord (vous). Une info pratique (demain, prévois, prévoyez,
+    travaux) remplace Ok ou D'accord par « Merci de me prévenir ». Consigne : les
+    boutons de la v1, plus Autre….
+  - Politesse seule (sauf une question) : Bonjour ; Bonsoir ; Salut (pour Salut et
+    Coucou) ; Au revoir et Bonne journée ; De rien et Avec plaisir (pour Merci).
+  - Registre : on compte les mots de tutoiement (tu, te, toi, ton, ta, tes, t') et de
+    vouvoiement (vous, votre, vos), sans « rendez-vous ». La carte prend le plus
+    fréquent ; sinon celui de tout l'enregistrement ; sinon vous. Avant, le code
+    mettait tu par défaut, contrairement à la règle ci-dessous : c'était un bug.
+  - Limite : dans « X ou Y », X est coupé au nombre de mots de Y, donc « une ou deux
+    valises » donne encore un bouton maladroit.
+  - Des phrases essayées par l'équipe ont servi à écrire ces règles : elles ne
+    mesurent donc pas la qualité des boutons.
 - **Tutoiement** détecté dans la phrase ; par défaut, vouvoiement.
 - **Découpage** : pauses de Whisper et . ? ! ; pas de coupure après M., Mme, Dr. ;
   « … » ne coupe pas. Chaque phrase fait sa carte, même courte comme « Attends. »
