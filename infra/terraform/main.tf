@@ -56,8 +56,15 @@ resource "azurerm_container_app" "sayli" {
     container {
       name   = "sayli"
       image  = var.image
-      cpu    = 1.0
-      memory = "2Gi" # Whisper small (décision T29)
+      cpu    = 2.0
+      memory = "4Gi" # T60 : 2 cœurs et 4 Gio pour accélérer Whisper small en ligne
+
+      # faster-whisper prend 4 fils par défaut, plus que les 2 cœurs alloués : on le
+      # limite au nombre de cœurs (lu par CTranslate2 quand cpu_threads vaut 0).
+      env {
+        name  = "OMP_NUM_THREADS"
+        value = "2"
+      }
 
       # Dossier exporté par la T33 (modele.joblib + modele.sha256), lu par l'API.
       env {
