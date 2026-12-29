@@ -262,6 +262,9 @@ Décisions du 8 décembre 2026.
   - **Limites.** Le DEV est petit et enrichi en consignes (T38) : un écart sur les
     étiquettes peut venir de là. Sous 100 cartes, le script prévient que le PSI est peu
     fiable. Le PSI dit que quelque chose a bougé, pas que le modèle se trompe.
+    Le DEV a été transcrit par des humains, la production par Whisper, qui perd parfois
+    les « ? » : un écart sur `regle` peut apparaître dès le premier calcul, sans vraie
+    dérive (ajouté en T61).
 - **Orchestration avec Prefect plutôt qu'Airflow (T47, 28 décembre 2026).**
   `src/sayli/pipeline.py` enchaîne la vérification des données, l'entraînement des
   candidats A et B, la gate et l'export du gagnant.
@@ -330,6 +333,7 @@ Décisions du 8 décembre 2026.
 - **Découpage** : pauses de Whisper et . ? ! ; pas de coupure après M., Mme, Dr. ;
   « … » ne coupe pas. Chaque phrase fait sa carte, même courte comme « Attends. »
   ou « Stop ! » : ces mots doivent rester visibles pour une personne sourde.
+  Règles complétées en T57 (pauses entre les mots, virgules), voir plus bas.
 - **Réponses sous forme de boutons.** Les propositions suivent des règles.
   La personne décide si elle veut utiliser une réponse proposée.
 - **Garder (T32, 23 décembre 2026).** Les cartes gardées restent sur l'appareil, dans
@@ -376,6 +380,19 @@ Décisions du 8 décembre 2026.
   - *Image.* La CMD lance `uvicorn` sur le port 8000, celui de Terraform. Le modèle
     Whisper n'est pas dans l'image : il est téléchargé au premier appel. Il faudra le
     mettre dans l'image ou sur un volume (`SAYLI_WHISPER_DOSSIER`) avant la démo cloud.
+- **Vie privée de l'API (T61, 29 décembre 2026).** Deux détails restaient à régler.
+  - *Pas d'adresse IP.* Le `CMD` de l'image lance uvicorn avec `--no-access-log`. Son
+    journal d'accès écrivait une adresse IP à chaque visite, à côté de nos mesures de
+    dérive, gardées 30 jours. On ne journalise que ce qui sert à surveiller la dérive et
+    les erreurs. En échange, on ne voit plus la liste des requêtes dans les journaux.
+  - *Audio en mémoire jusqu'à 10 Mo.* Starlette écrivait dans un fichier temporaire tout
+    envoi de plus de 1 Mo, ce qui rendait inexacte l'entrée T37 (« sans fichier
+    temporaire »). Le seuil (`MultiPartParser.spool_max_size`) passe à 10 Mo + 1 octet :
+    tout audio accepté reste en mémoire. Starlette n'a pas de paramètre pour ce seuil, on
+    change donc l'attribut de sa classe ; un test échouera si une mise à jour le renomme.
+  - *Limites.* Un envoi de plus de 10 Mo passe encore par un fichier temporaire, effacé à
+    la fin de la requête, avant d'être refusé : il n'est jamais décodé. Un envoi accepté
+    occupe plus de mémoire qu'avant, jusqu'à 10 Mo par fichier.
 - **Démo cloud.** Limiter le cloud à l’image applicative, à une démo avec
   des phrases de test et aux métriques. Les données, les audios et les notes
   restent en local.
@@ -462,6 +479,18 @@ Décisions du 8 décembre 2026.
   déjà créé a été repris avec `terraform import`, sans rien recréer. Un budget de 20 $
   par mois a été créé à la main, avec des alertes à 50 % et 90 % : il prévient, il ne
   coupe rien.
+- **Démo en ligne plus rapide (T60, 29 décembre 2026).** Le conteneur passe de 1 vCPU
+  et 2 Gio à 2 vCPU et 4 Gio, pour que Whisper `small` transcrive plus vite. La
+  variable `OMP_NUM_THREADS = "2"` limite faster-whisper au nombre de cœurs alloués :
+  par défaut il prend 4 fils, plus que les cœurs disponibles. Rien d'autre ne change
+  (toujours `min_replicas = 0`, même modèle Whisper). Le coût d'une minute active
+  augmente avec les ressources ; le budget et ses alertes restent en place. Le gain
+  reste à mesurer, après l'apply :
+
+  | Mesure | Avant (1 vCPU, 2 Gio) | Après (2 vCPU, 4 Gio) |
+  | --- | --- | --- |
+  | Temps de transcription d'un audio de test | <À COMPLÉTER> | <À COMPLÉTER> |
+  | Première réponse après une mise en veille | <À COMPLÉTER> | <À COMPLÉTER> |
 
 ## Docker et transcription
 
@@ -547,6 +576,48 @@ Décisions du 8 décembre 2026.
   de mémoire : la T25 (Terraform) est à revoir au jour 6.
   Limites : 15 audios d’une seule voix ; une question d’écart n’est pas significative ;
   la condition « loin » reste mauvaise quel que soit le réglage.
+- **Dire quand on n'a rien entendu (T55, 29 décembre 2026).** Micro muet, Whisper a
+  inventé un générique de sous-titres. Une personne sourde ne peut pas savoir que
+  personne n'a dit ça : mieux vaut « Je n'ai rien entendu ». Mais rater une vraie phrase
+  est grave aussi, donc chaque filet est prudent.
+  - *Trois filets, dans `voix.py`.* (1) Son presque nul (`NIVEAU_PRESQUE_NUL` = 0,001) :
+    Whisper n'est pas lancé. On regarde le dixième de seconde le plus fort, pas la
+    moyenne, pour garder une phrase courte suivie d'un silence. (2) Segment écarté si
+    `no_speech_prob` > 0,6 ET `avg_logprob` < -0,7, jamais un seul des deux.
+    faster-whisper le fait déjà sous -1,0 : on est un peu plus sévère. (3) Segment écarté
+    si tout son texte est une phrase d'une courte liste (Amara.org, Radio-Canada).
+  - *Toujours pas de VAD* (décision T29) : elle fait perdre des questions.
+  - *Page.* Sans carte : « Je n'ai rien entendu. Vérifiez le micro, puis réessayez. »
+    Pendant l'enregistrement, un texte dit si du son arrive. Après 3 secondes sans son :
+    « Le micro ne capte rien. » Le lecteur d'écran n'annonce que ce changement (et le
+    retour du son), pas le niveau en continu.
+  - *Seuils.* Ce sont des choix de départ, pas des mesures. À vérifier avec
+    `python -m sayli.voix.silence data/audios_*`, qui n'affiche que des nombres : aucun
+    des 15 audios de la T29 ne doit être écarté, sinon le seuil est trop sévère.
+  - *Limites.* Whisper donne ses deux probabilités par fenêtre de 30 secondes au plus,
+    pas par phrase. Une phrase inventée hors de la liste, dont Whisper est sûr, passe
+    encore. Un bruit fort sans parole passe le premier filet.
+- **Des cartes courtes quand on parle sans pause (T57, 29 décembre 2026).** Un récit dit
+  d'une traite n'a que des virgules : il donnait une seule carte de plusieurs dizaines de
+  mots. `decoupage.py` coupe maintenant dans cet ordre.
+  - *Règles.* (a) Après « . », « ? » ou « ! », comme avant. (b) Quand le silence entre deux
+    mots dépasse `PAUSE` ; Whisper donne pour cela le temps de chaque mot
+    (`word_timestamps=True`). (c) Au-delà de 20 mots, à la virgule la plus proche du
+    milieu, puis on recommence si besoin.
+  - *Jamais.* Couper entre un nombre et son mot (« 9 heures », « à 16 h »), ni créer une
+    carte de moins de 3 mots, sauf une phrase entière (« Merci. »). Une phrase qui finit par
+    « ? » n'est jamais coupée à la virgule : le début perdrait son « ? ».
+  - *Texte.* Il reste celui de Whisper, virgule finale comprise. Si les mots datés ne
+    redonnent pas exactement le texte du segment, on garde le texte et les temps du segment.
+  - *`/analyser`.* Un texte tapé n'a pas de temps : seules les règles (a) et (c) s'appliquent.
+  - *Seuil.* `PAUSE` reste à 0,8 s, un choix de départ et pas une mesure. À régler avec
+    `python -m sayli.voix.pauses` sur nos histoires inventées : il compare 0,3, 0,5 et
+    0,8 s et n'affiche que des nombres.
+  - *Conséquence.* Les longueurs de cartes changent : la référence de la dérive (T48) est à
+    recalculer.
+  - *Limites.* Un récit long sans virgule ni pause reste une longue carte. Un mot isolé
+    entre deux silences, sans ponctuation, reste collé à la suite. Les temps des mots sont
+    estimés par Whisper, et ce calcul ajoute du travail : la vitesse est à remesurer en ligne.
 
 ## Documentation
 
