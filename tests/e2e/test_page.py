@@ -177,3 +177,55 @@ def test_axe_aucune_violation_grave(page):
     page.keyboard.press("Enter")
     expect(page.get_by_role("dialog")).to_be_visible()
     verifier_axe(page)  # fenêtre de réponse ouverte
+
+
+# --- T55 : dire quand on n'a rien entendu ---
+
+# Un faux micro, réglé par window.volume : 0 = coupé. Aucun vrai son n'est enregistré.
+FAUX_MICRO = """
+navigator.mediaDevices.getUserMedia = async () => {
+  const contexte = new AudioContext();
+  const note = contexte.createOscillator();
+  window.volume = contexte.createGain();
+  window.volume.gain.value = 0;
+  const sortie = contexte.createMediaStreamDestination();
+  note.connect(window.volume).connect(sortie);
+  note.start();
+  return sortie.stream;
+};
+"""
+
+
+def test_rien_entendu(page):
+    page.route("**/transcrire", lambda route: route.fulfill(json=[]))
+    page.locator("#fichier").set_input_files(
+        {"name": "muet.wav", "mimeType": "audio/wav", "buffer": b"faux audio"}
+    )
+    expect(page.get_by_role("status")).to_have_text(
+        "Je n'ai rien entendu. Vérifiez le micro, puis réessayez."
+    )
+    expect(page.locator("#cartes")).to_be_empty()
+
+
+def test_micro_muet_signale_pendant_l_enregistrement(page):
+    page.route("**/transcrire", lambda route: route.fulfill(json=[]))
+    page.evaluate(FAUX_MICRO)
+    etat = page.get_by_role("status")
+    niveau = page.locator("#niveau")
+    expect(niveau).to_be_hidden()
+
+    page.get_by_role("button", name="Enregistrer").click()
+    expect(niveau).to_have_text("Micro : pas de son.")
+    expect(etat).to_contain_text("Enregistrement en cours")  # pas d'alerte avant 3 secondes
+    expect(etat).to_have_text("Le micro ne capte rien.", timeout=10_000)
+    # Le niveau change souvent : il ne doit pas être dans une zone annoncée.
+    assert niveau.evaluate("e => e.closest('[aria-live], [role=status], [role=alert]')") is None
+    verifier_axe(page)
+
+    page.evaluate("window.volume.gain.value = 0.5")
+    expect(niveau).to_have_text("Micro : du son arrive.")
+    expect(etat).to_contain_text("Enregistrement en cours")
+
+    page.get_by_role("button", name="Arrêter").click()
+    expect(niveau).to_be_hidden()
+    expect(etat).to_contain_text("Je n'ai rien entendu.")

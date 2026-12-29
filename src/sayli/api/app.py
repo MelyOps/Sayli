@@ -21,6 +21,7 @@ from fastapi import FastAPI, File, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
+from starlette.formparsers import MultiPartParser
 
 from sayli.api.voix import FREQUENCE, AudioIllisible, Whisper
 from sayli.modele import hybride
@@ -37,6 +38,11 @@ STATIQUE = Path(__file__).parent / "static"
 TAILLE_MAX = 10 * 1024 * 1024  # 10 Mo
 DUREE_MAX = 120  # secondes
 LONGUEUR_MAX_TEXTE = 5000  # caractères envoyés à /analyser
+
+# Starlette écrit un envoi sur le disque dès qu'il dépasse ce seuil (1 Mo par défaut). Juste
+# au-dessus de la limite acceptée, tout audio accepté reste en mémoire (T61). C'est un attribut
+# de classe : ni FastAPI ni Starlette n'ont de paramètre pour le régler.
+MultiPartParser.spool_max_size = TAILLE_MAX + 1
 
 Etiquette = Literal["question", "consigne", "info", "hors_categorie"]
 Classeur = Callable[[list[str]], list[str]]
