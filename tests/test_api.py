@@ -8,12 +8,14 @@ import hashlib
 import io
 import json
 import logging
+import tempfile
 import wave
 from types import SimpleNamespace
 
 import numpy as np
 import pytest
 from fastapi.testclient import TestClient
+from starlette.formparsers import MultiPartParser
 
 from sayli.api import app as module_app
 from sayli.api.app import (
@@ -290,6 +292,40 @@ def test_transcrire_accepte_exactement_10_mo():
     pile = b"\x00" * TAILLE_MAX
     reponse = client().post("/transcrire", files={"fichier": ("pile.wav", pile, "audio/wav")})
     assert reponse.status_code == 200
+
+
+@pytest.fixture
+def passages_sur_disque(monkeypatch):
+    """Note chaque fois qu'un envoi passe de la mémoire à un vrai fichier temporaire."""
+    passages = []
+    vrai_rollover = tempfile.SpooledTemporaryFile.rollover
+
+    def rollover(fichier):
+        passages.append(fichier)
+        vrai_rollover(fichier)
+
+    monkeypatch.setattr(tempfile.SpooledTemporaryFile, "rollover", rollover)
+    return passages
+
+
+@pytest.mark.parametrize("taille", [3 * 1024 * 1024, TAILLE_MAX])
+def test_audio_accepte_jamais_ecrit_sur_le_disque(taille, passages_sur_disque):
+    """T61 : 3 Mo, puis exactement la limite de 10 Mo."""
+    faux = FauxWhisper()
+    reponse = client(whisper=faux).post(
+        "/transcrire", files={"fichier": ("essai.wav", b"\x00" * taille, "audio/wav")}
+    )
+    assert reponse.status_code == 200
+    assert [len(audio) for audio in faux.audios_recus] == [taille]
+    assert passages_sur_disque == []
+
+
+def test_le_controle_du_disque_voit_bien_un_fichier(passages_sur_disque, monkeypatch):
+    """Contre-épreuve : avec le seuil par défaut de Starlette, 3 Mo passent par le disque."""
+    monkeypatch.setattr(MultiPartParser, "spool_max_size", 1024 * 1024)
+    trois_mo = b"\x00" * (3 * 1024 * 1024)
+    client().post("/transcrire", files={"fichier": ("essai.wav", trois_mo, "audio/wav")})
+    assert len(passages_sur_disque) == 1
 
 
 def test_transcrire_refuse_audio_trop_long():
