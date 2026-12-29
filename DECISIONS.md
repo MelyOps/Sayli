@@ -314,6 +314,7 @@ Décisions du 8 décembre 2026.
 - **Découpage** : pauses de Whisper et . ? ! ; pas de coupure après M., Mme, Dr. ;
   « … » ne coupe pas. Chaque phrase fait sa carte, même courte comme « Attends. »
   ou « Stop ! » : ces mots doivent rester visibles pour une personne sourde.
+  Règles complétées en T57 (pauses entre les mots, virgules), voir plus bas.
 - **Réponses sous forme de boutons.** Les propositions suivent des règles.
   La personne décide si elle veut utiliser une réponse proposée.
 - **Garder (T32, 23 décembre 2026).** Les cartes gardées restent sur l'appareil, dans
@@ -577,6 +578,27 @@ Décisions du 8 décembre 2026.
   - *Limites.* Whisper donne ses deux probabilités par fenêtre de 30 secondes au plus,
     pas par phrase. Une phrase inventée hors de la liste, dont Whisper est sûr, passe
     encore. Un bruit fort sans parole passe le premier filet.
+- **Des cartes courtes quand on parle sans pause (T57, 29 décembre 2026).** Un récit dit
+  d'une traite n'a que des virgules : il donnait une seule carte de plusieurs dizaines de
+  mots. `decoupage.py` coupe maintenant dans cet ordre.
+  - *Règles.* (a) Après « . », « ? » ou « ! », comme avant. (b) Quand le silence entre deux
+    mots dépasse `PAUSE` ; Whisper donne pour cela le temps de chaque mot
+    (`word_timestamps=True`). (c) Au-delà de 20 mots, à la virgule la plus proche du
+    milieu, puis on recommence si besoin.
+  - *Jamais.* Couper entre un nombre et son mot (« 9 heures », « à 16 h »), ni créer une
+    carte de moins de 3 mots, sauf une phrase entière (« Merci. »). Une phrase qui finit par
+    « ? » n'est jamais coupée à la virgule : le début perdrait son « ? ».
+  - *Texte.* Il reste celui de Whisper, virgule finale comprise. Si les mots datés ne
+    redonnent pas exactement le texte du segment, on garde le texte et les temps du segment.
+  - *`/analyser`.* Un texte tapé n'a pas de temps : seules les règles (a) et (c) s'appliquent.
+  - *Seuil.* `PAUSE` reste à 0,8 s, un choix de départ et pas une mesure. À régler avec
+    `python -m sayli.voix.pauses` sur nos histoires inventées : il compare 0,3, 0,5 et
+    0,8 s et n'affiche que des nombres.
+  - *Conséquence.* Les longueurs de cartes changent : la référence de la dérive (T48) est à
+    recalculer.
+  - *Limites.* Un récit long sans virgule ni pause reste une longue carte. Un mot isolé
+    entre deux silences, sans ponctuation, reste collé à la suite. Les temps des mots sont
+    estimés par Whisper, et ce calcul ajoute du travail : la vitesse est à remesurer en ligne.
 
 ## Documentation
 
