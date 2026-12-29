@@ -443,6 +443,18 @@ Décisions du 8 décembre 2026.
   déjà créé a été repris avec `terraform import`, sans rien recréer. Un budget de 20 $
   par mois a été créé à la main, avec des alertes à 50 % et 90 % : il prévient, il ne
   coupe rien.
+- **Démo en ligne plus rapide (T60, 29 décembre 2026).** Le conteneur passe de 1 vCPU
+  et 2 Gio à 2 vCPU et 4 Gio, pour que Whisper `small` transcrive plus vite. La
+  variable `OMP_NUM_THREADS = "2"` limite faster-whisper au nombre de cœurs alloués :
+  par défaut il prend 4 fils, plus que les cœurs disponibles. Rien d'autre ne change
+  (toujours `min_replicas = 0`, même modèle Whisper). Le coût d'une minute active
+  augmente avec les ressources ; le budget et ses alertes restent en place. Le gain
+  reste à mesurer, après l'apply :
+
+  | Mesure | Avant (1 vCPU, 2 Gio) | Après (2 vCPU, 4 Gio) |
+  | --- | --- | --- |
+  | Temps de transcription d'un audio de test | <À COMPLÉTER> | <À COMPLÉTER> |
+  | Première réponse après une mise en veille | <À COMPLÉTER> | <À COMPLÉTER> |
 
 ## Docker et transcription
 
