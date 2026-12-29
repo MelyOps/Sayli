@@ -185,6 +185,118 @@ Décisions du 8 décembre 2026.
     transcrit. Il ne compte pas comme un « ? ».
   - **Jeu scellé.** Il reste fermé jusqu'à ce choix et au test de bout en bout du
     jour 6. Il s'ouvre ensuite une seule fois par PC.
+- **Candidat B : augmentation contrefactuelle (T45, 25 décembre 2026, écrite avant
+  l'entraînement).** Jeu `challenger_b` de `entrainer.py`.
+  - **Attribut parasite : le vouvoiement.** 88 % des questions de MIAM contiennent
+    « vous » (T39). On copie donc ces questions au tutoiement, avec la même étiquette :
+    « Vous avez faim ? » donne « Tu as faim ? » (exemple inventé). Le pronom change, pas
+    la réponse : le modèle ne peut plus s'appuyer sur « vous » seul.
+  - **30 % des copies sans « ? » final** (graine 2026), pour imiter une transcription
+    qui perd la ponctuation.
+  - **Ne garder que le sûr.** La conversion suit une table courte
+    (`donnees/contrefactuel.py`) : 10 verbes irréguliers et une liste de verbes en -er,
+    au présent. Verbe ou temps hors de la table, genre inconnu après « votre »,
+    « avec vous » (il faudrait « toi »), accord au pluriel (« vous êtes prêts ») : la
+    phrase est rejetée. Une copie mal conjuguée apprendrait du faux français.
+  - **Validation intacte.** Le découpage est celui du challenger. Les copies sont
+    ajoutées après, côté entraînement, et seulement à partir de questions de MIAM déjà
+    en entraînement : copier une question de validation donnerait la réponse au modèle.
+    Aucune copie ne vient du DEV ni des jeux scellés.
+  - **Suivi.** Le run MLflow porte le tag `augmentation = augmentation contrefactuelle`,
+    la part visée, la graine et les comptes (copies, rejets, copies sans « ? »).
+  - **Limites.** Seules les questions sont copiées : le modèle pourrait apprendre le
+    raccourci inverse, « tu = question ». Les phrases rejetées gardent leur « vous »,
+    donc le raccourci est affaibli, pas supprimé. La gate (T46) dira si B fait mieux.
+- **Gate des candidats (T46, 28 décembre 2026, écrite avant de la lancer).**
+  `evaluation/gate_candidats.py` applique la règle de la T39 telle quelle, sur le DEV
+  agrandi. Précisions de calcul que la règle ne donnait pas :
+  - **Macro-F1 sur les 4 étiquettes, toujours**, même si un tirage du bootstrap n'en
+    contient que 3. Sinon, deux modèles seraient notés sur un nombre de classes différent.
+  - **Bootstrap apparié** : 10 000 tirages, graine 2026, les mêmes phrases pour les deux
+    modèles. L'intervalle à 95 % va du 2,5e au 97,5e centile des écarts.
+  - **« Au-dessus de 0 »** : la borne basse est strictement positive. Un écart égal à
+    0,05 suffit à B contre A (« au moins »).
+  - **Un seul candidat passe** : il est retenu. **Aucun ne passe** : on garde R0.
+  - **Une seule fois.** Le script refuse de démarrer si `docs/resultats/` contient déjà
+    un `gate_*.json`. Ce fichier ne contient que des nombres, des empreintes et la
+    raison du choix, jamais une phrase ni un id.
+  - **Jeu scellé en hybride.** `gate.py --final` accepte `--hybride`, pour noter le
+    gagnant comme il tournera dans l'API.
+  - **Limite.** L'étape 1 ne peut pas refuser un hybride : la règle « ? » passe d'abord,
+    donc son rappel des questions est au moins celui de R0. C'est l'étape 2 qui décide.
+- **Résultat de la gate (T46, 28 décembre 2026).** Le candidat A est retenu. Chiffres
+  complets : `docs/resultats/gate_2026-12-27.json` (date du fichier en heure UTC).
+  - **DEV agrandi** : 95 phrases, dont 20 questions, 8 consignes, 36 info et
+    31 hors_categorie.
+  - **Scores** :
+
+    | Modèle | Macro-F1 | Rappel des questions |
+    |---|---|---|
+    | R0 | 0,379 | 0,80 |
+    | R1 | 0,287 | 0,20 |
+    | A | 0,543 | 0,85 |
+    | B | 0,558 | 0,85 |
+
+  - **Écarts de macro-F1**, avec l'intervalle à 95 % :
+    A-R0 : +0,164 [+0,058 ; +0,261]. B-R0 : +0,179 [+0,070 ; +0,276].
+    B-A : +0,015 [+0,000 ; +0,044].
+  - **Pourquoi A.** B ne bat pas A d'au moins 0,05 avec un intervalle au-dessus de 0.
+    À égalité, le plus simple l'emporte.
+  - **Limites.** Pour A, les consignes (F1 0,40) et hors_categorie (F1 0,375) restent
+    faibles. La confusion entre info et hors_categorie est fréquente. Le DEV ne contient
+    que 8 consignes : leur score est fragile.
+  - **Suite.** Le jeu scellé s'ouvrira au jour 6, avec
+    `--final --hybride --modele models/challenger`.
+- **Surveillance de la dérive par PSI (T48, 28 décembre 2026).** Le PSI compare la
+  répartition des cartes en production à celle du DEV. Mode d'emploi :
+  `docs/surveillance.md`.
+  - **Trois mesures, jamais le texte.** Chaque carte laisse une ligne de log JSON :
+    étiquette prédite, tranche de longueur (1-3, 4-8, 9-15, plus de 15 mots), et si la
+    règle « ? » a décidé. Une tranche plutôt que le nombre exact : on en dit le moins
+    possible sur la phrase. Un test vérifie qu'aucun mot n'arrive dans les logs.
+  - **Seuils habituels** : stable sous 0,1, à surveiller de 0,1 à 0,25, dérive au-dessus.
+  - **0,001 ajouté à chaque part**, pour qu'une catégorie absente ne provoque pas de
+    division par zéro.
+  - **Référence** : les prédictions du modèle en production sur le DEV agrandi, avec le
+    même découpage en cartes que l'API. Elle est à refaire à chaque changement de modèle.
+  - **Limites.** Le DEV est petit et enrichi en consignes (T38) : un écart sur les
+    étiquettes peut venir de là. Sous 100 cartes, le script prévient que le PSI est peu
+    fiable. Le PSI dit que quelque chose a bougé, pas que le modèle se trompe.
+    Le DEV a été transcrit par des humains, la production par Whisper, qui perd parfois
+    les « ? » : un écart sur `regle` peut apparaître dès le premier calcul, sans vraie
+    dérive (ajouté en T61).
+- **Orchestration avec Prefect plutôt qu'Airflow (T47, 28 décembre 2026).**
+  `src/sayli/pipeline.py` enchaîne la vérification des données, l'entraînement des
+  candidats A et B, la gate et l'export du gagnant.
+  - **Pourquoi Prefect.** Airflow est la référence historique, mais il demande un
+    ordonnanceur, une base de données et un serveur qui tournent en permanence. Prefect
+    se lance comme un simple script (`python -m sayli.pipeline`) : le temps du run, il
+    démarre seul un petit service local, puis l'arrête. C'est assez pour deux personnes,
+    un PC et un entraînement lancé à la main.
+  - **Dépendance de développement seulement** (`requirements-dev.txt`) : l'image Docker
+    n'entraîne rien, elle n'a pas besoin de Prefect.
+  - **Pas de copie de code.** Les tâches appellent `entrainer.py` et `gate_candidats.py`.
+    Le gagnant est copié octet pour octet dans `models/gagnant/` : son SHA-256 est celui
+    que la gate a jugé.
+  - **Une étape qui échoue arrête la suite.** Si la gate plante ou si aucun candidat ne
+    passe, rien n'est exporté. Aucune relance automatique, car la gate ne se lance qu'une
+    fois : si un résultat existe déjà, le flow s'arrête avant l'entraînement.
+  - **Vie privée.** Un chemin vers un jeu scellé arrête le flow avant la première tâche.
+    Les logs n'ont que des nombres, et une erreur inattendue n'y laisse que son type et
+    la ligne de code, car son message peut contenir un bout du fichier lu. La télémétrie
+    est coupée et le flow ignore tout serveur Prefect distant réglé sur le poste.
+  - **Gate officielle et rejeu.** La gate officielle a été lancée à la main, avant le flow.
+    Un rejeu vérifie que le pipeline est reproductible, sans changer la décision. Il se
+    fait dans un dossier à part :
+
+    ```bash
+    mkdir -p /tmp/demo
+    python -m sayli.pipeline --modeles /tmp/demo/models --gagnant /tmp/demo/models/gagnant --resultats /tmp/demo/resultats --suivi sqlite:////tmp/demo/mlflow.db --artefacts /tmp/demo/mlruns
+    ```
+
+    Si `--resultats` change, `--modeles` et `--gagnant` doivent changer aussi. Sinon le flow
+    refuse de démarrer : il écraserait le modèle jugé ou le modèle gagnant.
+  - **Limite.** Pas de planification ni d'alerte : il faut lancer la commande soi-même.
 
 ## Produit et cloud
 
@@ -202,6 +314,7 @@ Décisions du 8 décembre 2026.
 - **Découpage** : pauses de Whisper et . ? ! ; pas de coupure après M., Mme, Dr. ;
   « … » ne coupe pas. Chaque phrase fait sa carte, même courte comme « Attends. »
   ou « Stop ! » : ces mots doivent rester visibles pour une personne sourde.
+  Règles complétées en T57 (pauses entre les mots, virgules), voir plus bas.
 - **Réponses sous forme de boutons.** Les propositions suivent des règles.
   La personne décide si elle veut utiliser une réponse proposée.
 - **Garder (T32, 23 décembre 2026).** Les cartes gardées restent sur l'appareil, dans
@@ -248,6 +361,19 @@ Décisions du 8 décembre 2026.
   - *Image.* La CMD lance `uvicorn` sur le port 8000, celui de Terraform. Le modèle
     Whisper n'est pas dans l'image : il est téléchargé au premier appel. Il faudra le
     mettre dans l'image ou sur un volume (`SAYLI_WHISPER_DOSSIER`) avant la démo cloud.
+- **Vie privée de l'API (T61, 29 décembre 2026).** Deux détails restaient à régler.
+  - *Pas d'adresse IP.* Le `CMD` de l'image lance uvicorn avec `--no-access-log`. Son
+    journal d'accès écrivait une adresse IP à chaque visite, à côté de nos mesures de
+    dérive, gardées 30 jours. On ne journalise que ce qui sert à surveiller la dérive et
+    les erreurs. En échange, on ne voit plus la liste des requêtes dans les journaux.
+  - *Audio en mémoire jusqu'à 10 Mo.* Starlette écrivait dans un fichier temporaire tout
+    envoi de plus de 1 Mo, ce qui rendait inexacte l'entrée T37 (« sans fichier
+    temporaire »). Le seuil (`MultiPartParser.spool_max_size`) passe à 10 Mo + 1 octet :
+    tout audio accepté reste en mémoire. Starlette n'a pas de paramètre pour ce seuil, on
+    change donc l'attribut de sa classe ; un test échouera si une mise à jour le renomme.
+  - *Limites.* Un envoi de plus de 10 Mo passe encore par un fichier temporaire, effacé à
+    la fin de la requête, avant d'être refusé : il n'est jamais décodé. Un envoi accepté
+    occupe plus de mémoire qu'avant, jusqu'à 10 Mo par fichier.
 - **Démo cloud.** Limiter le cloud à l’image applicative, à une démo avec
   des phrases de test et aux métriques. Les données, les audios et les notes
   restent en local.
@@ -308,6 +434,44 @@ Décisions du 8 décembre 2026.
   déploiement, lui, tourne dans l'environnement `production`. Si le compte ou le
   dépôt est renommé, il faut mettre à jour `depot_github` (les id ne changent pas,
   mais les noms font partie du sujet), puis relancer l'apply.
+- **Région Germany West Central (T44, 25 décembre 2026).** France Central est
+  bloquée par la politique de l'abonnement Azure for Students (nom affiché par
+  `az account show`) : les régions autorisées sont polandcentral, belgiumcentral,
+  spaincentral, germanywestcentral et norwayeast.
+  On choisit Germany West Central (`germanywestcentral`) : région autorisée, en Europe
+  pour que les données y restent, avec Azure Container Apps disponible (vérifié avec
+  `az provider show`). Le premier apply ciblé n'a créé que le groupe de ressources,
+  vide, en France Central : comme la région d'un groupe ne peut pas changer, le
+  prochain plan le remplacera (1 to destroy attendu, seulement pour lui).
+- **État Terraform local, sauvegardé chiffré (T44, 25 décembre 2026).** L'état
+  Terraform reste sur le PC de la personne qui applique ; il est sauvegardé chiffré
+  hors du PC après chaque apply (il contient la clé du compte de stockage, voir T42).
+  Un backend distant (un compte de stockage Azure avec verrouillage) serait l'étape
+  suivante, notamment pour que les deux membres puissent faire un apply.
+- **Environnement Container Apps en mode standard (T44, 28 décembre 2026).** Azure a
+  créé l'environnement en mode « express », qui refuse le stockage
+  (`ExpressEnvironmentResourceNotSupported`). Ajouter le profil Consumption ne suffit
+  pas : il était déjà là. azurerm n'a pas d'argument pour ce mode, donc on impose le
+  mode standard (`environmentMode = "WorkloadProfiles"`) avec azapi, par un PATCH sur
+  l'environnement existant, sans le recréer ; Terraform ignore ensuite le profil
+  ajouté par Azure (`ignore_changes = [workload_profile]`). Sur un abonnement neuf, il
+  faut d'abord activer `Microsoft.App` et `Microsoft.ManagedIdentity`
+  (`az provider register`). Le premier apply a été interrompu : le compte de stockage
+  déjà créé a été repris avec `terraform import`, sans rien recréer. Un budget de 20 $
+  par mois a été créé à la main, avec des alertes à 50 % et 90 % : il prévient, il ne
+  coupe rien.
+- **Démo en ligne plus rapide (T60, 29 décembre 2026).** Le conteneur passe de 1 vCPU
+  et 2 Gio à 2 vCPU et 4 Gio, pour que Whisper `small` transcrive plus vite. La
+  variable `OMP_NUM_THREADS = "2"` limite faster-whisper au nombre de cœurs alloués :
+  par défaut il prend 4 fils, plus que les cœurs disponibles. Rien d'autre ne change
+  (toujours `min_replicas = 0`, même modèle Whisper). Le coût d'une minute active
+  augmente avec les ressources ; le budget et ses alertes restent en place. Le gain
+  reste à mesurer, après l'apply :
+
+  | Mesure | Avant (1 vCPU, 2 Gio) | Après (2 vCPU, 4 Gio) |
+  | --- | --- | --- |
+  | Temps de transcription d'un audio de test | <À COMPLÉTER> | <À COMPLÉTER> |
+  | Première réponse après une mise en veille | <À COMPLÉTER> | <À COMPLÉTER> |
 
 ## Docker et transcription
 
@@ -393,6 +557,48 @@ Décisions du 8 décembre 2026.
   de mémoire : la T25 (Terraform) est à revoir au jour 6.
   Limites : 15 audios d’une seule voix ; une question d’écart n’est pas significative ;
   la condition « loin » reste mauvaise quel que soit le réglage.
+- **Dire quand on n'a rien entendu (T55, 29 décembre 2026).** Micro muet, Whisper a
+  inventé un générique de sous-titres. Une personne sourde ne peut pas savoir que
+  personne n'a dit ça : mieux vaut « Je n'ai rien entendu ». Mais rater une vraie phrase
+  est grave aussi, donc chaque filet est prudent.
+  - *Trois filets, dans `voix.py`.* (1) Son presque nul (`NIVEAU_PRESQUE_NUL` = 0,001) :
+    Whisper n'est pas lancé. On regarde le dixième de seconde le plus fort, pas la
+    moyenne, pour garder une phrase courte suivie d'un silence. (2) Segment écarté si
+    `no_speech_prob` > 0,6 ET `avg_logprob` < -0,7, jamais un seul des deux.
+    faster-whisper le fait déjà sous -1,0 : on est un peu plus sévère. (3) Segment écarté
+    si tout son texte est une phrase d'une courte liste (Amara.org, Radio-Canada).
+  - *Toujours pas de VAD* (décision T29) : elle fait perdre des questions.
+  - *Page.* Sans carte : « Je n'ai rien entendu. Vérifiez le micro, puis réessayez. »
+    Pendant l'enregistrement, un texte dit si du son arrive. Après 3 secondes sans son :
+    « Le micro ne capte rien. » Le lecteur d'écran n'annonce que ce changement (et le
+    retour du son), pas le niveau en continu.
+  - *Seuils.* Ce sont des choix de départ, pas des mesures. À vérifier avec
+    `python -m sayli.voix.silence data/audios_*`, qui n'affiche que des nombres : aucun
+    des 15 audios de la T29 ne doit être écarté, sinon le seuil est trop sévère.
+  - *Limites.* Whisper donne ses deux probabilités par fenêtre de 30 secondes au plus,
+    pas par phrase. Une phrase inventée hors de la liste, dont Whisper est sûr, passe
+    encore. Un bruit fort sans parole passe le premier filet.
+- **Des cartes courtes quand on parle sans pause (T57, 29 décembre 2026).** Un récit dit
+  d'une traite n'a que des virgules : il donnait une seule carte de plusieurs dizaines de
+  mots. `decoupage.py` coupe maintenant dans cet ordre.
+  - *Règles.* (a) Après « . », « ? » ou « ! », comme avant. (b) Quand le silence entre deux
+    mots dépasse `PAUSE` ; Whisper donne pour cela le temps de chaque mot
+    (`word_timestamps=True`). (c) Au-delà de 20 mots, à la virgule la plus proche du
+    milieu, puis on recommence si besoin.
+  - *Jamais.* Couper entre un nombre et son mot (« 9 heures », « à 16 h »), ni créer une
+    carte de moins de 3 mots, sauf une phrase entière (« Merci. »). Une phrase qui finit par
+    « ? » n'est jamais coupée à la virgule : le début perdrait son « ? ».
+  - *Texte.* Il reste celui de Whisper, virgule finale comprise. Si les mots datés ne
+    redonnent pas exactement le texte du segment, on garde le texte et les temps du segment.
+  - *`/analyser`.* Un texte tapé n'a pas de temps : seules les règles (a) et (c) s'appliquent.
+  - *Seuil.* `PAUSE` reste à 0,8 s, un choix de départ et pas une mesure. À régler avec
+    `python -m sayli.voix.pauses` sur nos histoires inventées : il compare 0,3, 0,5 et
+    0,8 s et n'affiche que des nombres.
+  - *Conséquence.* Les longueurs de cartes changent : la référence de la dérive (T48) est à
+    recalculer.
+  - *Limites.* Un récit long sans virgule ni pause reste une longue carte. Un mot isolé
+    entre deux silences, sans ponctuation, reste collé à la suite. Les temps des mots sont
+    estimés par Whisper, et ce calcul ajoute du travail : la vitesse est à remesurer en ligne.
 
 ## Documentation
 

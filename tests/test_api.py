@@ -6,12 +6,16 @@ et le classifieur par la règle provisoire ou par FauxModele.
 
 import hashlib
 import io
+import json
 import logging
+import tempfile
 import wave
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
 from fastapi.testclient import TestClient
+from starlette.formparsers import MultiPartParser
 
 from sayli.api import app as module_app
 from sayli.api.app import (
@@ -22,7 +26,7 @@ from sayli.api.app import (
 )
 from sayli.api.voix import FREQUENCE, AudioIllisible, Whisper
 from sayli.modele.export import EmpreinteInvalide, exporter
-from sayli.produit.decoupage import Segment
+from sayli.produit.decoupage import Mot, Segment
 
 PHRASES_INVENTEES = [
     Segment(0.0, 1.5, "Le rendez-vous chez le dentiste est mardi à 14h30."),
@@ -264,6 +268,16 @@ def test_transcrire_rend_les_cartes():
     assert faux.audios_recus == [b"octets audio"]
 
 
+def test_transcrire_rien_entendu_rend_une_liste_vide(capsys):
+    """T55 : aucune carte, et aucune ligne de mesures. La page affiche alors son message."""
+    reponse = client(whisper=FauxWhisper(segments=[])).post(
+        "/transcrire", files={"fichier": ("muet.webm", b"octets audio", "audio/webm")}
+    )
+    assert reponse.status_code == 200
+    assert reponse.json() == []
+    assert capsys.readouterr().out == ""
+
+
 def test_transcrire_refuse_fichier_trop_gros():
     faux = FauxWhisper()
     trop_gros = b"\x00" * (TAILLE_MAX + 1)
@@ -278,6 +292,40 @@ def test_transcrire_accepte_exactement_10_mo():
     pile = b"\x00" * TAILLE_MAX
     reponse = client().post("/transcrire", files={"fichier": ("pile.wav", pile, "audio/wav")})
     assert reponse.status_code == 200
+
+
+@pytest.fixture
+def passages_sur_disque(monkeypatch):
+    """Note chaque fois qu'un envoi passe de la mémoire à un vrai fichier temporaire."""
+    passages = []
+    vrai_rollover = tempfile.SpooledTemporaryFile.rollover
+
+    def rollover(fichier):
+        passages.append(fichier)
+        vrai_rollover(fichier)
+
+    monkeypatch.setattr(tempfile.SpooledTemporaryFile, "rollover", rollover)
+    return passages
+
+
+@pytest.mark.parametrize("taille", [3 * 1024 * 1024, TAILLE_MAX])
+def test_audio_accepte_jamais_ecrit_sur_le_disque(taille, passages_sur_disque):
+    """T61 : 3 Mo, puis exactement la limite de 10 Mo."""
+    faux = FauxWhisper()
+    reponse = client(whisper=faux).post(
+        "/transcrire", files={"fichier": ("essai.wav", b"\x00" * taille, "audio/wav")}
+    )
+    assert reponse.status_code == 200
+    assert [len(audio) for audio in faux.audios_recus] == [taille]
+    assert passages_sur_disque == []
+
+
+def test_le_controle_du_disque_voit_bien_un_fichier(passages_sur_disque, monkeypatch):
+    """Contre-épreuve : avec le seuil par défaut de Starlette, 3 Mo passent par le disque."""
+    monkeypatch.setattr(MultiPartParser, "spool_max_size", 1024 * 1024)
+    trois_mo = b"\x00" * (3 * 1024 * 1024)
+    client().post("/transcrire", files={"fichier": ("essai.wav", trois_mo, "audio/wav")})
+    assert len(passages_sur_disque) == 1
 
 
 def test_transcrire_refuse_audio_trop_long():
@@ -309,6 +357,24 @@ def test_ni_audio_ni_texte_dans_les_logs(caplog):
     test.post("/analyser", json={"texte": "Tu viens ce soir ?"})
     for phrase in [*(s.texte for s in PHRASES_INVENTEES), "Tu viens ce soir ?", "octets audio"]:
         assert phrase not in caplog.text
+
+
+def test_une_ligne_de_mesures_par_carte_et_aucun_texte(capsys, caplog):
+    """Dérive (T48) : trois mesures par carte sur la sortie standard, et aucun mot du texte."""
+    caplog.set_level(logging.DEBUG)
+    test = client()
+    test.post("/analyser", json={"texte": "Zorglub mange. Tu connais Zorglub ?"})
+    test.post("/transcrire", files={"fichier": ("essai.webm", b"octets audio", "audio/webm")})
+    sortie = capsys.readouterr()
+    assert [json.loads(ligne) for ligne in sortie.out.splitlines()] == [
+        {"etiquette": "info", "longueur": "1-3", "regle": False},
+        {"etiquette": "question", "longueur": "1-3", "regle": True},
+        {"etiquette": "info", "longueur": "9-15", "regle": False},
+        {"etiquette": "question", "longueur": "4-8", "regle": True},
+    ]
+    tout = (sortie.out + sortie.err + caplog.text).lower()
+    for mot in ("zorglub", "mange", "connais", "dentiste", "mardi", "14h30", "café"):
+        assert mot not in tout
 
 
 # --- Le vrai décodage (PyAV, sans modèle Whisper) ---
@@ -344,19 +410,33 @@ def test_whisper_regle_t29(monkeypatch):
 
         def transcribe(self, audio, **options):
             appels["transcribe"] = options
-            segment = type("S", (), {"start": 0.0, "end": 1.0, "text": " On y va ?"})
+            segment = SimpleNamespace(
+                start=0.0,
+                end=1.0,
+                text=" On y va ?",
+                no_speech_prob=0.1,
+                avg_logprob=-0.3,
+                words=[
+                    SimpleNamespace(start=0.0, end=0.2, word=" On"),
+                    SimpleNamespace(start=0.2, end=0.3, word=" y"),
+                    SimpleNamespace(start=0.3, end=1.0, word=" va ?"),
+                ],
+            )
             return iter([segment]), None
 
     monkeypatch.delenv("SAYLI_WHISPER_MODELE", raising=False)
     monkeypatch.setattr("faster_whisper.WhisperModel", FauxModeleWhisper)
-    segments = Whisper().transcrire(np.zeros(FREQUENCE, dtype=np.float32))
-    assert segments == [Segment(0.0, 1.0, " On y va ?")]
+    # Du son, et pas des zéros : sur un audio muet, Whisper n'est pas lancé (T55).
+    segments = Whisper().transcrire(np.tile([0.1, -0.1], FREQUENCE // 2))
+    mots = (Mot(0.0, 0.2, " On"), Mot(0.2, 0.3, " y"), Mot(0.3, 1.0, " va ?"))
+    assert segments == [Segment(0.0, 1.0, " On y va ?", mots)]
     assert appels["nom"] == "small"
     assert appels["options"]["device"] == "cpu"
     assert appels["transcribe"] == {
         "language": "fr",
         "vad_filter": False,
         "condition_on_previous_text": False,
+        "word_timestamps": True,  # T57 : pour couper sur les vraies pauses
     }
 
 

@@ -5,8 +5,12 @@ d'au moins la marge (0,05) ET si son rappel des questions ne baisse pas.
 La décision se prend sur le jeu de DEV (consensus). Le jeu scellé ne s'ouvre qu'une
 seule fois par PC, sur le modèle final (--final --modele).
 
+Cette règle (T33) est remplacée par celle de la T39 : le choix entre les candidats A et B
+se fait avec gate_candidats.py. Ici, c'est --final qui sert encore.
+
 Deux options, sans effet sur la règle de décision :
-- --hybride : le challenger est évalué avec la règle « ? » d'abord (modele/hybride.py) ;
+- --hybride : la règle « ? » d'abord (modele/hybride.py), pour le challenger, ou pour le
+  modèle final avec --final ;
 - --r0 : ajoute les scores de la référence R0 (la règle « ? » seule).
 
 Un modèle = tout objet avec predict(liste de textes) -> liste d'étiquettes.
@@ -23,7 +27,7 @@ from sklearn.metrics import accuracy_score, f1_score, recall_score
 
 from sayli.evaluation.kappa import ETIQUETTES
 from sayli.modele.export import FICHIER_MODELE, charger, sha256
-from sayli.modele.hybride import RegleR0, classer
+from sayli.modele.hybride import ModeleHybride, RegleR0, classer
 from sayli.texte import normaliser
 
 MARGE = 0.05
@@ -153,6 +157,7 @@ def resume_final(resultat: dict) -> str:
     lignes = [
         f"Jeu scellé ouvert le {resultat['date']} · modèle {resultat['sha256_modele'][:12]}"
         f" · jeu {resultat['sha256_jeu'][:12]}"
+        f" · {'hybride' if resultat['hybride'] else 'modèle seul'}"
     ]
     for nom, s in groupes:
         lignes.append(
@@ -162,18 +167,26 @@ def resume_final(resultat: dict) -> str:
     return "\n".join(lignes)
 
 
-def ouvrir_scelle(modele_dossier: Path, jeu: Path, marqueur: Path, resumes: Path) -> dict:
-    """Une seule ouverture par PC. Ordre : calcul complet, écritures, puis affichage."""
+def ouvrir_scelle(
+    modele_dossier: Path, jeu: Path, marqueur: Path, resumes: Path, hybride: bool = False
+) -> dict:
+    """Une seule ouverture par PC. Ordre : calcul complet, écritures, puis affichage.
+
+    Avec `hybride`, la règle « ? » passe d'abord, le modèle fait le reste.
+    """
     if marqueur.exists():
         raise FileExistsError(f"{marqueur} existe déjà : le jeu scellé a déjà été ouvert.")
     # 1. Tout calculer, sans rien afficher ni écrire.
     modele = charger(modele_dossier)
+    if hybride:
+        modele = ModeleHybride(modele)
     textes, attendus, sources = lire_jeu(jeu)
     scores = evaluer_par_source(modele, textes, attendus, sources)
     maintenant = datetime.now(UTC)
     sha_jeu = sha256(jeu)
     resultat = {
         "jeu": "scelle",
+        "hybride": hybride,
         "date": maintenant.isoformat(timespec="seconds"),
         "sha256_modele": sha256(Path(modele_dossier) / FICHIER_MODELE),
         "sha256_jeu": sha_jeu,
@@ -198,7 +211,7 @@ def main(argv: list[str] | None = None) -> dict:
     parser.add_argument("--phrases", type=Path, default=PHRASES)
     parser.add_argument("--sortie", type=Path, default=SORTIE)
     parser.add_argument(
-        "--hybride", action="store_true", help="challenger évalué avec la règle « ? » d'abord"
+        "--hybride", action="store_true", help="règle « ? » d'abord (challenger ou --final)"
     )
     parser.add_argument(
         "--r0", action="store_true", help="ajoute les scores de R0, la règle « ? » seule"
@@ -214,11 +227,11 @@ def main(argv: list[str] | None = None) -> dict:
             parser.error("--final demande --modele (le modèle final) et --jeu (le jeu scellé)")
         if args.champion or args.challenger:
             parser.error("--final prend un seul dossier : --modele")
-        if args.hybride or args.r0:
-            parser.error("--hybride et --r0 ne sont pas prévus avec --final")
+        if args.r0:
+            parser.error("--r0 n'est pas prévu avec --final")
         if args.scelle_ouvert.exists():
             parser.error(f"{args.scelle_ouvert} existe déjà : le jeu scellé a déjà été ouvert.")
-        return ouvrir_scelle(args.modele, args.jeu, args.scelle_ouvert, args.resumes)
+        return ouvrir_scelle(args.modele, args.jeu, args.scelle_ouvert, args.resumes, args.hybride)
 
     if args.champion is None or args.challenger is None:
         parser.error("--champion et --challenger sont obligatoires (sauf avec --final)")

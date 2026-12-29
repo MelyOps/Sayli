@@ -7,6 +7,8 @@ et c'est la personne qui choisit. Le texte d'une carte est celui de la transcrip
 tel quel : les heures, les dates et les doses ne sont jamais réécrites.
 
 Rien de ce que dit la personne n'est écrit dans les logs : ni l'audio, ni le texte.
+Pour surveiller la dérive, chaque carte laisse une ligne avec trois mesures seulement :
+l'étiquette prédite, une tranche de longueur, et si la règle « ? » a décidé.
 """
 
 import logging
@@ -19,6 +21,7 @@ from fastapi import FastAPI, File, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
+from starlette.formparsers import MultiPartParser
 
 from sayli.api.voix import FREQUENCE, AudioIllisible, Whisper
 from sayli.modele import hybride
@@ -27,6 +30,7 @@ from sayli.produit import garder as stockage
 from sayli.produit.boutons import boutons
 from sayli.produit.decoupage import Segment, decouper
 from sayli.produit.garder import ETIQUETTES
+from sayli.surveillance.journal import activer, journaliser
 
 journal = logging.getLogger(__name__)
 
@@ -34,6 +38,11 @@ STATIQUE = Path(__file__).parent / "static"
 TAILLE_MAX = 10 * 1024 * 1024  # 10 Mo
 DUREE_MAX = 120  # secondes
 LONGUEUR_MAX_TEXTE = 5000  # caractères envoyés à /analyser
+
+# Starlette écrit un envoi sur le disque dès qu'il dépasse ce seuil (1 Mo par défaut). Juste
+# au-dessus de la limite acceptée, tout audio accepté reste en mémoire (T61). C'est un attribut
+# de classe : ni FastAPI ni Starlette n'ont de paramètre pour le régler.
+MultiPartParser.spool_max_size = TAILLE_MAX + 1
 
 Etiquette = Literal["question", "consigne", "info", "hors_categorie"]
 Classeur = Callable[[list[str]], list[str]]
@@ -131,6 +140,7 @@ def creer_app(
     Garder n'est actif que si SAYLI_GARDER donne le chemin du fichier : sur un PC, la
     personne choisit où ses cartes sont gardées ; dans le cloud, rien n'est gardé.
     """
+    activer()
     application = FastAPI(title="Sayli", version="0.1.0")
     application.state.whisper = whisper or Whisper()
     if classer is not None:  # classeur fourni par un test : pas de fichier, donc pas d'empreinte
@@ -168,6 +178,7 @@ def creer_app(
                     texte=carte.texte, etiquette=etiquette, boutons=boutons(etiquette, carte.texte)
                 )
             )
+            journaliser(carte.texte, etiquette)
         return rendues
 
     @application.get("/sante")
