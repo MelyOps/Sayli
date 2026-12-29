@@ -9,6 +9,14 @@ Sayli ne répond jamais à la place de la personne : c'est elle qui choisit.
 
 > Statut : en développement, rendu le 4 janvier 2027.
 
+## Pourquoi Sayli, alors que mon téléphone transcrit déjà ?
+
+Le téléphone affiche ce qui est dit. Sayli essaie en plus de repérer ce qu'on attend
+de la personne (une question à laquelle répondre, une consigne à suivre), et lui
+propose des réponses qu'elle choisit elle-même.
+
+<À COMPLÉTER : passage provisoire, à réécrire.>
+
 ## Pour tester tout de suite
 
 - Démo en ligne : <À COMPLÉTER : lien de la démo>. La première ouverture peut prendre
@@ -28,14 +36,15 @@ Sayli ne répond jamais à la place de la personne : c'est elle qui choisit.
 - **Dans la démo en ligne** : l'audio est envoyé à notre propre conteneur sur Azure.
   Il y est transcrit en mémoire. L'application n'écrit ni l'audio ni le texte sur le
   disque, ne les conserve pas et ne les écrit pas dans ses journaux.
-  - Une précision technique : le serveur web (Starlette) garde en mémoire un envoi
-    jusqu'à 1 Mo. Au-delà, il le met dans un fichier temporaire du conteneur pendant
-    la requête, puis l'efface.
-  - Pour l'instant, le serveur web journalise chaque visite, comme la plupart des
-    sites : l'adresse IP, la page demandée (par exemple `POST /transcrire`) et le code
-    de réponse, jamais le contenu. Dans Azure, ces journaux sont gardés 30 jours dans
-    Log Analytics. <À COMPLÉTER : vérifier après le premier déploiement si l'adresse
-    journalisée est celle du visiteur ou celle du proxy d'Azure.>
+  - Un audio accepté (10 Mo au plus) reste en mémoire du début à la fin. Un envoi de
+    plus de 10 Mo passe par un fichier temporaire du conteneur, effacé à la fin de la
+    requête, puis il est refusé sans être décodé.
+  - Le serveur web ne journalise pas les visites : ni adresse IP, ni liste des pages
+    demandées.
+- **Ce que l'application journalise** : pour chaque carte, trois mesures servent à
+  surveiller la dérive du modèle (voir « Comment ça marche ») : l'étiquette prédite,
+  une tranche de longueur (1-3, 4-8, 9-15 ou plus de 15 mots) et si la règle « ? » a
+  décidé. Jamais le texte.
 - **« Garder »** (garder une carte pour la relire plus tard) est désactivé dans la
   démo en ligne. Il ne s'active que si la variable `SAYLI_GARDER` donne un fichier, et
   la démo en ligne ne la définit pas. Il est aussi désactivé par défaut dans l'image
@@ -50,13 +59,81 @@ répondre prend du temps.
 ## Comment ça marche
 
 1. **Transcrire** : Whisper (modèle `small`) transforme la voix en texte, sur votre
-   ordinateur en local, ou dans notre conteneur pour la démo en ligne.
-2. **Découper et classer** : chaque phrase devient une carte (question, consigne, info ou hors catégorie).
+   ordinateur en local, ou dans notre conteneur pour la démo en ligne. Si le son est
+   presque nul, Whisper n'est pas lancé. S'il invente sur un silence une phrase connue
+   (un générique de sous-titres), elle est écartée. Sans aucune carte, la page affiche
+   « Je n'ai rien entendu. Vérifiez le micro, puis réessayez. » Pendant
+   l'enregistrement, elle dit si du son arrive.
+2. **Découper et classer** : chaque phrase devient une carte (question, consigne, info
+   ou hors catégorie). On coupe après « . », « ? » ou « ! », quand la personne fait une
+   pause, et, au-delà de 20 mots, à la virgule la plus proche du milieu. Une carte n'est
+   jamais coupée entre un nombre et son mot (« 9 heures »).
 3. **Répondre** : des boutons adaptés. La réponse choisie s'affiche en grand, pour la
    montrer à la personne en face ; « Autre… » permet d'écrire sa propre réponse.
-4. **Fiabiliser** : un nouveau modèle ne remplace l'ancien que s'il passe la gate
-   sur un jeu de test scellé. La surveillance de la dérive, sans garder le texte, est
-   prévue.
+4. **Fiabiliser** :
+   - un nouveau modèle ne remplace l'ancien que s'il passe la gate, une règle écrite
+     avant de lancer l'évaluation (voir « Résultats ») ;
+   - le jeu de test scellé ne s'ouvre qu'une fois, sur le modèle final :
+     <À COMPLÉTER : jeux scellés> ;
+   - la dérive est surveillée avec le PSI, à partir des trois mesures par carte
+     (`docs/surveillance.md`). La référence est à recalculer après le nouveau
+     découpage (T57, #143) : <À COMPLÉTER> ;
+   - en cas de problème, on revient à une version précédente avec `deploy.yml`
+     (`docs/runbook_rollback.md`).
+
+## Résultats
+
+Gate des candidats (T46), sur les 95 phrases du jeu de réglage (DEV) : 20 questions,
+8 consignes, 36 infos et 31 hors catégorie. Détail : `docs/resultats/gate_2026-12-27.json`.
+
+| Modèle | Macro-F1 | Rappel des questions | Exactitude |
+| --- | --- | --- | --- |
+| R0 : la règle « ? » seule | 0,379 | 0,80 | 0,547 |
+| A : règle « ? » puis le classifieur | 0,543 | 0,85 | 0,558 |
+| B : comme A, avec augmentation contrefactuelle | 0,558 | 0,85 | 0,568 |
+
+A bat R0 de +0,164 en macro-F1 (intervalle à 95 % : de +0,058 à +0,261). B ne bat
+pas A d'au moins 0,05 (+0,015, intervalle de +0,000 à +0,044) : A, le plus simple,
+est retenu.
+
+Ce que ce tableau ne prouve pas :
+
+- **Le DEV est petit** (95 phrases) et enrichi en consignes : les intervalles sont
+  larges, et les parts d'étiquettes ne sont pas celles de la vie courante.
+- **Il est transcrit par des personnes, pas par Whisper** : il mesure le classement
+  seul. La mesure de toute la chaîne, de l'audio à l'étiquette : <À COMPLÉTER : T53>.
+- **Ce n'est pas le résultat final** : le jeu scellé n'a pas encore été ouvert
+  (<À COMPLÉTER : jeux scellés>).
+- **Ce n'est pas un test avec des personnes sourdes ou malentendantes.**
+
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph Code
+    P[Page web] --> API[API FastAPI]
+    API --> W[Whisper small]
+    W --> D[Découpage en cartes]
+    D --> C["Classement : règle « ? » puis modèle"]
+    C --> B[Boutons]
+  end
+  subgraph Modèle
+    E[Entraînement, suivi MLflow] --> G[Gate sur le DEV]
+    G --> X[Export avec empreinte SHA-256]
+  end
+  subgraph Infra
+    CI[GitHub Actions] --> I[Image sur GHCR]
+    I --> CA[Azure Container Apps]
+    S[Stockage Azure privé] -->|lecture seule| CA
+  end
+  X --> S
+  CA -.-> API
+```
+
+L'enchaînement entraînement, gate et export est orchestré par Prefect
+(`python -m sayli.pipeline`). Le classifieur n'est pas dans l'image : en ligne, il est
+monté en lecture seule depuis un stockage privé, et l'application vérifie son
+empreinte avant de le charger.
 
 ## Lancer chez vous
 
@@ -105,7 +182,7 @@ règles de contribution sont dans `CONTRIBUTING.md`.
 Les entraînements et les évaluations sont suivis avec MLflow, en local, sur nos PC
 (`mlflow.db` et `mlruns/`, hors du dépôt). Les modèles ne sont pas publiés, à cause des
 licences des données d'entraînement. Les captures et le résumé des expériences seront
-dans `docs/` : <À COMPLÉTER>.
+dans `docs/` : <À COMPLÉTER : captures MLflow>.
 
 ## Données
 
@@ -116,11 +193,11 @@ Le détail (sources, licences, provenance des consignes) est dans `docs/donnees.
 | --- | --- | --- |
 | MIAM (partie LORIA) | entraînement | CC BY-SA 4.0 (fiche : aussi NC), usage non commercial |
 | Consignes relues à la main | entraînement | les nôtres |
-| DailyDialog, traduit | entraînement du challenger | CC BY-NC-SA 4.0 |
+| DailyDialog, traduit | entraînement des candidats A et B | CC BY-NC-SA 4.0 |
 | MPF (Multicultural Paris French) v4.1 | test en oral réel | CC BY-NC-SA 4.0 |
 | ding-01 (DinG annoté), Zenodo | test en oral réel | CC BY 4.0, DOI 10.5281/zenodo.15537425 |
-| CFPP2000 | test en oral réel | accès libre (conditions à respecter) |
-| Common Voice Spontaneous | test en oral réel | CC0 |
+| CFPP2000 | test en oral réel | accès libre, licence non affichée : recherche et enseignement, sans redistribution |
+| Common Voice Spontaneous | test en oral réel (bonus) | CC0 |
 
 ## Limites connues
 
@@ -132,16 +209,20 @@ pas servir seul pour une décision médicale, juridique ou une urgence.
   avec des phrases inventées.
 - **Whisper est la limite n° 1.** Il peut enlever, ajouter ou changer un mot, ou perdre
   une information clé comme une heure ou une personne. Les « ? » se perdent quand on
-  parle vite.
+  parle vite. Sur un silence, une phrase inventée qui n'est pas dans notre courte liste
+  passe encore.
 - **Le français familier et l'argot** sont moins bien transcrits.
 - **Un accent** a semblé plus difficile pour une seule personne. C'est une
   observation, pas une mesure.
-- **Les consignes** sont le point faible du classifieur.
+- **Le modèle voit trop de consignes.** Sur les 95 phrases du DEV, le modèle A annonce
+  17 consignes : 5 sont justes, sur 8 vraies consignes. Une info ou une phrase hors
+  catégorie peut donc recevoir les boutons d'une consigne.
 - **Les demandes polies** (« Vous pouvez baisser le volume ») sont classées en info
   sans « ? » et en question avec « ? ».
 - **Le tu ou le vous** des boutons est choisi phrase par phrase.
-- **Le jeu de réglage (DEV) est petit** (environ 95 phrases) : les intervalles de
-  confiance sont larges.
+- **Un récit long sans virgule ni pause** reste une seule longue carte.
+- **Le jeu de réglage (DEV) est petit** (95 phrases) : les intervalles de confiance
+  sont larges.
 - **Pour lancer Sayli simplement chez soi, il faut Docker.**
 
 ## Axes d'amélioration
