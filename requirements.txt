@@ -1,5 +1,5 @@
 # Dépendances de Sayli (versions figées)
-fastapi==0.165.2
+fastapi==0.168.5
 faster-whisper==1.2.1
 huggingface_hub==2.8.0
 jiwer==4.0.0
