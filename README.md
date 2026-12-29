@@ -217,8 +217,10 @@ pas servir seul pour une décision médicale, juridique ou une urgence.
 - **Le modèle voit trop de consignes.** Sur les 95 phrases du DEV, le modèle A annonce
   17 consignes : 5 sont justes, sur 8 vraies consignes. Une info ou une phrase hors
   catégorie peut donc recevoir les boutons d'une consigne.
-- **Les demandes polies** (« Vous pouvez baisser le volume ») sont classées en info
-  sans « ? » et en question avec « ? ».
+- **Les demandes polies dépendent du « ? ».** Une même demande (« Tu peux fermer la
+  porte ») est classée en consigne sans « ? » et en question avec « ? ». Son type et
+  ses boutons dépendent donc du « ? » que Whisper écrit ou oublie. C'est un exemple
+  essayé sur quelques phrases avec le modèle A, pas une mesure.
 - **Le tu ou le vous** des boutons est choisi phrase par phrase.
 - **Un récit long sans virgule ni pause** reste une seule longue carte.
 - **Le jeu de réglage (DEV) est petit** (95 phrases) : les intervalles de confiance
