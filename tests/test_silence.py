@@ -27,7 +27,12 @@ def son(secondes, amplitude):
 
 def segment(texte, sans_parole=0.1, confiance=-0.3):
     return SimpleNamespace(
-        start=0.0, end=1.0, text=texte, no_speech_prob=sans_parole, avg_logprob=confiance
+        start=0.0,
+        end=1.0,
+        text=texte,
+        no_speech_prob=sans_parole,
+        avg_logprob=confiance,
+        words=None,
     )
 
 

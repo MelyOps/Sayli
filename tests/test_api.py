@@ -24,7 +24,7 @@ from sayli.api.app import (
 )
 from sayli.api.voix import FREQUENCE, AudioIllisible, Whisper
 from sayli.modele.export import EmpreinteInvalide, exporter
-from sayli.produit.decoupage import Segment
+from sayli.produit.decoupage import Mot, Segment
 
 PHRASES_INVENTEES = [
     Segment(0.0, 1.5, "Le rendez-vous chez le dentiste est mardi à 14h30."),
@@ -375,7 +375,16 @@ def test_whisper_regle_t29(monkeypatch):
         def transcribe(self, audio, **options):
             appels["transcribe"] = options
             segment = SimpleNamespace(
-                start=0.0, end=1.0, text=" On y va ?", no_speech_prob=0.1, avg_logprob=-0.3
+                start=0.0,
+                end=1.0,
+                text=" On y va ?",
+                no_speech_prob=0.1,
+                avg_logprob=-0.3,
+                words=[
+                    SimpleNamespace(start=0.0, end=0.2, word=" On"),
+                    SimpleNamespace(start=0.2, end=0.3, word=" y"),
+                    SimpleNamespace(start=0.3, end=1.0, word=" va ?"),
+                ],
             )
             return iter([segment]), None
 
@@ -383,13 +392,15 @@ def test_whisper_regle_t29(monkeypatch):
     monkeypatch.setattr("faster_whisper.WhisperModel", FauxModeleWhisper)
     # Du son, et pas des zéros : sur un audio muet, Whisper n'est pas lancé (T55).
     segments = Whisper().transcrire(np.tile([0.1, -0.1], FREQUENCE // 2))
-    assert segments == [Segment(0.0, 1.0, " On y va ?")]
+    mots = (Mot(0.0, 0.2, " On"), Mot(0.2, 0.3, " y"), Mot(0.3, 1.0, " va ?"))
+    assert segments == [Segment(0.0, 1.0, " On y va ?", mots)]
     assert appels["nom"] == "small"
     assert appels["options"]["device"] == "cpu"
     assert appels["transcribe"] == {
         "language": "fr",
         "vad_filter": False,
         "condition_on_previous_text": False,
+        "word_timestamps": True,  # T57 : pour couper sur les vraies pauses
     }
 
 

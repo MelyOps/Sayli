@@ -18,7 +18,7 @@ import threading
 
 import numpy as np
 
-from sayli.produit.decoupage import Segment
+from sayli.produit.decoupage import Mot, Segment
 
 FREQUENCE = 16_000  # échantillons par seconde : Whisper décode toujours à 16 kHz
 MODELE_PAR_DEFAUT = "small"  # décision T29 : small pour la démo cloud, medium en option sur PC
@@ -120,9 +120,16 @@ class Whisper:
         return self._modele
 
     def segments_bruts(self, echantillons) -> list:
-        """Sans VAD (elle fait rater des questions) et sans contexte (décision T29)."""
+        """Sans VAD (elle fait rater des questions) et sans contexte (décision T29).
+
+        Avec le temps de chaque mot (T57) : c'est lui qui montre les vraies pauses.
+        """
         segments, _ = self._charger().transcribe(
-            echantillons, language="fr", vad_filter=False, condition_on_previous_text=False
+            echantillons,
+            language="fr",
+            vad_filter=False,
+            condition_on_previous_text=False,
+            word_timestamps=True,
         )
         return list(segments)
 
@@ -131,7 +138,9 @@ class Whisper:
         if presque_muet(echantillons):
             return []
         return [
-            Segment(s.start, s.end, s.text)
+            Segment(
+                s.start, s.end, s.text, tuple(Mot(m.start, m.end, m.word) for m in s.words or ())
+            )
             for s in self.segments_bruts(echantillons)
             if not a_ecarter(s)
         ]
