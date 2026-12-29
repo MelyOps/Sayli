@@ -10,6 +10,7 @@ import json
 import logging
 import tempfile
 import wave
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -267,6 +268,16 @@ def test_transcrire_rend_les_cartes():
     assert faux.audios_recus == [b"octets audio"]
 
 
+def test_transcrire_rien_entendu_rend_une_liste_vide(capsys):
+    """T55 : aucune carte, et aucune ligne de mesures. La page affiche alors son message."""
+    reponse = client(whisper=FauxWhisper(segments=[])).post(
+        "/transcrire", files={"fichier": ("muet.webm", b"octets audio", "audio/webm")}
+    )
+    assert reponse.status_code == 200
+    assert reponse.json() == []
+    assert capsys.readouterr().out == ""
+
+
 def test_transcrire_refuse_fichier_trop_gros():
     faux = FauxWhisper()
     trop_gros = b"\x00" * (TAILLE_MAX + 1)
@@ -399,12 +410,15 @@ def test_whisper_regle_t29(monkeypatch):
 
         def transcribe(self, audio, **options):
             appels["transcribe"] = options
-            segment = type("S", (), {"start": 0.0, "end": 1.0, "text": " On y va ?"})
+            segment = SimpleNamespace(
+                start=0.0, end=1.0, text=" On y va ?", no_speech_prob=0.1, avg_logprob=-0.3
+            )
             return iter([segment]), None
 
     monkeypatch.delenv("SAYLI_WHISPER_MODELE", raising=False)
     monkeypatch.setattr("faster_whisper.WhisperModel", FauxModeleWhisper)
-    segments = Whisper().transcrire(np.zeros(FREQUENCE, dtype=np.float32))
+    # Du son, et pas des zéros : sur un audio muet, Whisper n'est pas lancé (T55).
+    segments = Whisper().transcrire(np.tile([0.1, -0.1], FREQUENCE // 2))
     assert segments == [Segment(0.0, 1.0, " On y va ?")]
     assert appels["nom"] == "small"
     assert appels["options"]["device"] == "cpu"

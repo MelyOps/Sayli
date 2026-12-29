@@ -556,6 +556,27 @@ Décisions du 8 décembre 2026.
   de mémoire : la T25 (Terraform) est à revoir au jour 6.
   Limites : 15 audios d’une seule voix ; une question d’écart n’est pas significative ;
   la condition « loin » reste mauvaise quel que soit le réglage.
+- **Dire quand on n'a rien entendu (T55, 29 décembre 2026).** Micro muet, Whisper a
+  inventé un générique de sous-titres. Une personne sourde ne peut pas savoir que
+  personne n'a dit ça : mieux vaut « Je n'ai rien entendu ». Mais rater une vraie phrase
+  est grave aussi, donc chaque filet est prudent.
+  - *Trois filets, dans `voix.py`.* (1) Son presque nul (`NIVEAU_PRESQUE_NUL` = 0,001) :
+    Whisper n'est pas lancé. On regarde le dixième de seconde le plus fort, pas la
+    moyenne, pour garder une phrase courte suivie d'un silence. (2) Segment écarté si
+    `no_speech_prob` > 0,6 ET `avg_logprob` < -0,7, jamais un seul des deux.
+    faster-whisper le fait déjà sous -1,0 : on est un peu plus sévère. (3) Segment écarté
+    si tout son texte est une phrase d'une courte liste (Amara.org, Radio-Canada).
+  - *Toujours pas de VAD* (décision T29) : elle fait perdre des questions.
+  - *Page.* Sans carte : « Je n'ai rien entendu. Vérifiez le micro, puis réessayez. »
+    Pendant l'enregistrement, un texte dit si du son arrive. Après 3 secondes sans son :
+    « Le micro ne capte rien. » Le lecteur d'écran n'annonce que ce changement (et le
+    retour du son), pas le niveau en continu.
+  - *Seuils.* Ce sont des choix de départ, pas des mesures. À vérifier avec
+    `python -m sayli.voix.silence data/audios_*`, qui n'affiche que des nombres : aucun
+    des 15 audios de la T29 ne doit être écarté, sinon le seuil est trop sévère.
+  - *Limites.* Whisper donne ses deux probabilités par fenêtre de 30 secondes au plus,
+    pas par phrase. Une phrase inventée hors de la liste, dont Whisper est sûr, passe
+    encore. Un bruit fort sans parole passe le premier filet.
 
 ## Documentation
 
