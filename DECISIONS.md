@@ -262,6 +262,9 @@ Décisions du 8 décembre 2026.
   - **Limites.** Le DEV est petit et enrichi en consignes (T38) : un écart sur les
     étiquettes peut venir de là. Sous 100 cartes, le script prévient que le PSI est peu
     fiable. Le PSI dit que quelque chose a bougé, pas que le modèle se trompe.
+    Le DEV a été transcrit par des humains, la production par Whisper, qui perd parfois
+    les « ? » : un écart sur `regle` peut apparaître dès le premier calcul, sans vraie
+    dérive (ajouté en T61).
 - **Orchestration avec Prefect plutôt qu'Airflow (T47, 28 décembre 2026).**
   `src/sayli/pipeline.py` enchaîne la vérification des données, l'entraînement des
   candidats A et B, la gate et l'export du gagnant.
@@ -357,6 +360,19 @@ Décisions du 8 décembre 2026.
   - *Image.* La CMD lance `uvicorn` sur le port 8000, celui de Terraform. Le modèle
     Whisper n'est pas dans l'image : il est téléchargé au premier appel. Il faudra le
     mettre dans l'image ou sur un volume (`SAYLI_WHISPER_DOSSIER`) avant la démo cloud.
+- **Vie privée de l'API (T61, 29 décembre 2026).** Deux détails restaient à régler.
+  - *Pas d'adresse IP.* Le `CMD` de l'image lance uvicorn avec `--no-access-log`. Son
+    journal d'accès écrivait une adresse IP à chaque visite, à côté de nos mesures de
+    dérive, gardées 30 jours. On ne journalise que ce qui sert à surveiller la dérive et
+    les erreurs. En échange, on ne voit plus la liste des requêtes dans les journaux.
+  - *Audio en mémoire jusqu'à 10 Mo.* Starlette écrivait dans un fichier temporaire tout
+    envoi de plus de 1 Mo, ce qui rendait inexacte l'entrée T37 (« sans fichier
+    temporaire »). Le seuil (`MultiPartParser.spool_max_size`) passe à 10 Mo + 1 octet :
+    tout audio accepté reste en mémoire. Starlette n'a pas de paramètre pour ce seuil, on
+    change donc l'attribut de sa classe ; un test échouera si une mise à jour le renomme.
+  - *Limites.* Un envoi de plus de 10 Mo passe encore par un fichier temporaire, effacé à
+    la fin de la requête, avant d'être refusé : il n'est jamais décodé. Un envoi accepté
+    occupe plus de mémoire qu'avant, jusqu'à 10 Mo par fichier.
 - **Démo cloud.** Limiter le cloud à l’image applicative, à une démo avec
   des phrases de test et aux métriques. Les données, les audios et les notes
   restent en local.
