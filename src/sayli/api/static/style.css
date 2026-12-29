@@ -26,6 +26,8 @@ h2 { font-size: 1.5rem; }
 
 .aide { font-size: 1rem; }
 
+.niveau { font-weight: 700; margin: 0.5rem 0; }
+
 .actions {
   display: flex;
   flex-wrap: wrap;

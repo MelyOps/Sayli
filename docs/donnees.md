@@ -72,4 +72,5 @@ entraîné sur des données sous licence non commerciale (voir DECISIONS.md, T42
 | `python -m sayli.donnees.dailydialog --n 2000` (clé dans `DEEPL_API_KEY`) | téléchargé dans `data/dailydialog/brut/` | `data/dailydialog/dailydialog_fr.csv` et `cache.json` |
 | `python -m sayli.modele.entrainer --jeu champion` (ou `challenger`, `challenger_b`, option `--test-oral data/annotation/consensus.csv`) | `data/miam/*.csv`, `data/consignes/consignes.csv`, et `data/dailydialog/dailydialog_fr.csv` pour les deux challengers | `models/<jeu>/`, `mlflow.db`, `mlruns/` |
 | `python -m sayli.voix.wer data/audios_xxx` | audios + `reference.tsv` | `data/resultats/` |
+| `python -m sayli.voix.silence data/audios_*` | les audios | affichage de nombres seulement |
 | `python -m sayli.evaluation.kappa a.csv b.csv` | deux fichiers d'annotation | affichage seulement |
