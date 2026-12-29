@@ -11,7 +11,8 @@ c. si une carte dépasse MOTS_MAX mots, à la virgule la plus proche du milieu, 
 Ce qu'on ne fait jamais :
 - couper entre un nombre et son mot (« 9 heures », « 30 minutes », « à 16 h ») ;
 - créer une carte de moins de MOTS_MIN mots, sauf si c'est une phrase entière (« Merci. ») ;
-- couper à la virgule une phrase qui finit par « ? » : le début perdrait son « ? ».
+- couper une phrase de MOTS_MAX mots ou moins qui finit par « ? », même à une pause : le
+  début perdrait son « ? ». Plus longue, elle se coupe aux pauses, jamais à la virgule.
 
 Le texte n'est jamais réécrit : les cartes mises bout à bout redonnent la transcription.
 Sans le temps de chaque mot, un mot prend les temps de son segment. Un texte tapé n'a pas
@@ -175,7 +176,8 @@ def decouper(segments: list[Segment], pause: float = PAUSE) -> list[Carte]:
     cartes = []
     for phrase in _phrases([mot for segment in segments for mot in _mots(segment)]):
         question = "?" in phrase[-1].texte
-        for morceau in _couper_aux_pauses(phrase, pause):
+        entiere = question and _longueur(phrase) <= MOTS_MAX
+        for morceau in [phrase] if entiere else _couper_aux_pauses(phrase, pause):
             for mots in [morceau] if question else _couper_aux_virgules(morceau):
                 texte = " ".join(m.texte for m in mots)
                 cartes.append(Carte(texte, mots[0].debut, mots[-1].fin))

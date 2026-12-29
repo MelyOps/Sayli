@@ -138,6 +138,18 @@ def test_une_phrase_entiere_peut_etre_courte():
     assert textes(cartes) == ["Merci.", "Tu viens ?", "On part dans une minute."]
 
 
+def test_question_courte_jamais_coupee_a_une_pause():
+    cartes = decouper([parle("Est-ce que vous avez… [1.5] votre carte vitale ?")])
+    assert textes(cartes) == ["Est-ce que vous avez… votre carte vitale ?"]
+
+
+def test_long_recit_qui_finit_par_une_question_coupe_a_la_pause():
+    debut = "hier on a marché longtemps sous la pluie avec les enfants et le chien"
+    fin = "alors ce soir on reste au chaud, tu veux venir ?"
+    assert len(f"{debut} {fin}".split()) > MOTS_MAX
+    assert textes(decouper([parle(f"{debut} [1.5] {fin}")])) == [debut, fin]
+
+
 # --- Règle c : la virgule, quand la carte est trop longue ---
 
 
