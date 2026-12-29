@@ -448,13 +448,23 @@ Décisions du 8 décembre 2026.
   variable `OMP_NUM_THREADS = "2"` limite faster-whisper au nombre de cœurs alloués :
   par défaut il prend 4 fils, plus que les cœurs disponibles. Rien d'autre ne change
   (toujours `min_replicas = 0`, même modèle Whisper). Le coût d'une minute active
-  augmente avec les ressources ; le budget et ses alertes restent en place. Le gain
-  reste à mesurer, après l'apply :
+  augmente avec les ressources ; le budget et ses alertes restent en place. Le gain a
+  été mesuré après l'apply :
 
   | Mesure | Avant (1 vCPU, 2 Gio) | Après (2 vCPU, 4 Gio) |
   | --- | --- | --- |
-  | Temps de transcription d'un audio de test | <À COMPLÉTER> | <À COMPLÉTER> |
-  | Première réponse après une mise en veille | <À COMPLÉTER> | <À COMPLÉTER> |
+  | Temps de transcription d'un audio de 9,2 s | 9,8 s | 3,0 s |
+  | Première réponse après une mise en veille | 40,6 s | 30,9 s |
+
+  - **Méthode.** Même fichier, même commande, 4 essais de chaque côté le 29 décembre
+    2026 : le premier après une mise en veille, puis la valeur du milieu des trois
+    suivants (avant : 9,58, 9,93 et 9,84 s ; après : 2,95, 3,16 et 2,87 s). Ce temps
+    comprend l'envoi du fichier et la réponse par internet, pas seulement Whisper.
+  - **Résultat.** Environ 3,3 fois plus rapide. Deux réglages ont changé ensemble
+    (ressources et `OMP_NUM_THREADS`) : on ne sait pas dire la part de chacun.
+  - **Limite.** Un seul essai de réveil de chaque côté, et l'image en ligne était
+    `latest`, sans tag fixe. Le premier déploiement par GitHub avec un tag fixe reste
+    à faire.
 
 ## Docker et transcription
 
