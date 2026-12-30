@@ -552,6 +552,20 @@ Décisions du 8 décembre 2026.
   déjà créé a été repris avec `terraform import`, sans rien recréer. Un budget de 20 $
   par mois a été créé à la main, avec des alertes à 50 % et 90 % : il prévient, il ne
   coupe rien.
+- **Alerte de dérive lancée à la main (T64, 29 décembre 2026).**
+  `python -m sayli.surveillance.alerte` lit un export des journaux et prépare une issue
+  GitHub si un PSI dépasse 0,25. L'issue n'est ouverte qu'avec `--ouvrir`.
+  - *Des chiffres seulement.* Le dépôt est public : l'issue contient les PSI, le seuil et
+    le nombre de cartes, jamais une ligne de journal. Un test le vérifie.
+  - *Sur nos PC, pas dans GitHub Actions.* L'identité du workflow de déploiement n'a de
+    droits que sur la Container App. Lui ouvrir les journaux donnerait un accès de plus à
+    GitHub, pour une démo où une vérification à la main suffit.
+  - *Minimum de cartes.* Pas d'alerte sous 100 cartes en production. Une référence de moins
+    de 100 cartes est signalée dans l'issue sans bloquer : le DEV est petit, l'alerte ne
+    partirait jamais.
+  - *Essai (`--essai`).* Joue toute l'alerte avec des chiffres inventés, sans lire de
+    journaux. L'issue a un autre titre et dit que c'est un essai ; elle aussi demande `--ouvrir`.
+  - *Limite.* Rien n'est automatique : sans personne pour la lancer, pas d'alerte.
 - **Démo en ligne plus rapide (T60, 29 décembre 2026).** Le conteneur passe de 1 vCPU
   et 2 Gio à 2 vCPU et 4 Gio, pour que Whisper `small` transcrive plus vite. La
   variable `OMP_NUM_THREADS = "2"` limite faster-whisper au nombre de cœurs alloués :

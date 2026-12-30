@@ -96,6 +96,12 @@ def lire_logs(chemin: Path) -> tuple[list[dict], int]:
     return mesures, len(lues) - len(mesures)
 
 
+def comparer(reference: dict, mesures: list[dict]) -> dict[str, float]:
+    """Le PSI de chaque variable, entre la référence et les mesures de la production."""
+    production = repartitions(mesures)
+    return {v: psi(reference["repartitions"][v], production[v]) for v in CATEGORIES}
+
+
 def lire_reference(chemin: Path) -> dict:
     reference = json.loads(chemin.read_text(encoding="utf-8"))
     for variable, categories in CATEGORIES.items():
@@ -114,7 +120,7 @@ def mesurer_phrases(textes: list[str], modele) -> list[dict]:
     return [mesurer(c, e) for c, e in zip(cartes, etiquettes, strict=True)]
 
 
-def _fr(nombre: float) -> str:
+def fr(nombre: float) -> str:
     return f"{nombre:.3f}".replace(".", ",")
 
 
@@ -149,10 +155,8 @@ def commande_calculer(args: argparse.Namespace) -> None:
         f"Référence : {reference['n']} cartes · production : {len(mesures)} cartes "
         f"({ignorees} lignes ignorées)"
     )
-    production = repartitions(mesures)
-    for variable in CATEGORIES:
-        valeur = psi(reference["repartitions"][variable], production[variable])
-        print(f"{variable:<10} PSI {_fr(valeur)}  {niveau(valeur)}")
+    for variable, valeur in comparer(reference, mesures).items():
+        print(f"{variable:<10} PSI {fr(valeur)}  {niveau(valeur)}")
     if min(len(mesures), reference["n"]) < MINIMUM:
         print(f"Attention : moins de {MINIMUM} cartes d'un côté, le PSI est peu fiable.")
 
