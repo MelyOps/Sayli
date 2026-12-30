@@ -356,6 +356,39 @@ Décisions du 8 décembre 2026.
     `entrainer.py`, la gate et le pipeline casse la CI.
   - **Limite.** Avec si peu de phrases, la gate est facile à passer : la démo prouve que
     la chaîne tourne, pas que le modèle est bon.
+- **Garde-fou contre les fausses consignes (T66, 30 décembre 2026, écrite avant de
+  mesurer).** Deux tests réels de l'application ont montré des infos classées consigne.
+  Les vraies consignes et toutes les questions étaient justes.
+  - **Ces tests ne servent plus de preuve.** Les règles ci-dessous viennent d'eux : les
+    réussir ensuite ne prouve rien. Les tests du code utilisent d'autres phrases, inventées.
+  - **Une seule comparaison, sur le DEV agrandi.** A est le modèle retenu en T46. A+règles
+    est le même modèle, sans réentraînement, avec les règles ci-dessous.
+  - **Règle de décision, dans l'esprit de la T39.** A+règles remplace A seulement si :
+    1. le rappel des questions ne baisse pas par rapport à A ;
+    2. sa macro-F1 bat celle de A, avec un intervalle à 95 % de l'écart strictement
+       au-dessus de 0 (bootstrap apparié, 10 000 tirages, graine 2026).
+
+    Sinon, on garde A. Les règles ne sont pas retouchées après avoir vu le résultat.
+  - **Les règles**, appliquées après la règle « ? », qui passe toujours en premier :
+    - *Marqueurs du début* (« ok », « du coup », « bon », « en fait »…) : enlevés pour
+      classer seulement, le texte affiché ne change pas. « Tiens » n'est enlevé que devant
+      une ponctuation, un autre marqueur, un sujet ou la fin de la carte : dans « Tiens la
+      porte », c'est un verbe.
+    - *Réactions et exclamations* : une carte qui n'est faite que de réactions (« d'accord »,
+      « pas faux »…) ou de marqueurs, ou une exclamation sans verbe conjugué ni signe de
+      demande, devient `hors_categorie`.
+    - *Garde-fou* : une consigne prédite n'est gardée que s'il y a un signe de demande
+      (impératif au début, « vous devez », « merci de », « s'il te plaît », « il faut » au
+      début…). Sinon, on prend la plus probable des deux classes `info` et
+      `hors_categorie`. Il ne fait que retirer des consignes, il n'en ajoute jamais.
+  - **Désactivées par défaut.** La production ne change pas avant la décision. Si A+règles
+    gagne, une autre PR les activera partout où A est utilisé (API, mesure de bout en bout,
+    référence de la dérive, `gate.py --final`).
+  - **Jeu scellé.** Il s'ouvre après, une seule fois, sur le modèle final.
+  - **Limites.** Le DEV a déjà servi une fois, pour choisir A (T46) : ce n'est plus un jeu
+    neuf. Il n'a que 8 consignes, donc l'intervalle sera large. Les verbes sont reconnus avec
+    des listes et des terminaisons, sans analyse grammaticale : un verbe rare peut être
+    manqué. Une consigne sans signe de demande (« Tu fermes la porte. ») est perdue.
 
 ## Produit et cloud
 
