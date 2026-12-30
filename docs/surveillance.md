@@ -102,3 +102,23 @@ Supprimer `export_drift.log` après le calcul.
 Le PSI dit que quelque chose a bougé, pas que le modèle se trompe. Pour le savoir, il
 faut de nouvelles phrases annotées, avec l'accord des personnes. En cas de dérive,
 ouvrir une issue avec les chiffres seulement.
+
+## 5. Ouvrir une alerte
+
+L'alerte (T64) se lance à la main, avec le même export que la section 3 :
+
+```bash
+python -m sayli.surveillance.alerte --logs export_drift.log            # montre l'issue
+python -m sayli.surveillance.alerte --logs export_drift.log --ouvrir   # l'ouvre sur GitHub
+```
+
+- Une issue est proposée si au moins un PSI dépasse 0,25. Elle contient **des chiffres
+  seulement** : les PSI, le seuil et le nombre de cartes. Elle est publique, comme le dépôt.
+- Sans `--ouvrir`, rien n'est envoyé : on relit d'abord.
+- Sous 100 cartes en production, aucune issue : le PSI peut monter par simple hasard. Si
+  c'est la référence qui a moins de 100 cartes, l'issue le dit.
+- Si une alerte est déjà ouverte, le script donne son numéro au lieu d'en créer une autre.
+- Pour essayer l'alerte sans journaux : `python -m sayli.surveillance.alerte --essai`. Les
+  chiffres sont inventés et l'issue le dit, avec un titre à part. Rien n'est envoyé sans
+  `--ouvrir`.
+- `--ouvrir` a besoin de GitHub CLI, connecté avec `gh auth login`.
