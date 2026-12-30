@@ -1,0 +1,23 @@
+{
+  "jeu": "dev_agrandi",
+  "empreinte_modele": "b08bdaad280d",
+  "n": 97,
+  "repartitions": {
+    "etiquette": {
+      "question": 23,
+      "consigne": 17,
+      "info": 40,
+      "hors_categorie": 17
+    },
+    "longueur": {
+      "1-3": 17,
+      "4-8": 40,
+      "9-15": 23,
+      "plus de 15": 17
+    },
+    "regle": {
+      "oui": 18,
+      "non": 79
+    }
+  }
+}
