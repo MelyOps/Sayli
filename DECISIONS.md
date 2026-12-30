@@ -389,6 +389,27 @@ Décisions du 8 décembre 2026.
     neuf. Il n'a que 8 consignes, donc l'intervalle sera large. Les verbes sont reconnus avec
     des listes et des terminaisons, sans analyse grammaticale : un verbe rare peut être
     manqué. Une consigne sans signe de demande (« Tu fermes la porte. ») est perdue.
+  - **Résultat (30 décembre 2026) : on garde A, les règles restent désactivées.** Chiffres
+    dans `docs/resultats/gate_garde_2026-12-30.json`, sur les 95 phrases du DEV agrandi.
+
+    | | A | A+règles |
+    |---|---|---|
+    | Macro-F1 | 0,543 | 0,554 |
+    | Rappel des questions | 0,85 | 0,85 |
+    | F1 des infos | 0,587 | 0,651 |
+    | Fausses consignes | 12 | 1 |
+    | Vraies consignes trouvées (sur 8) | 5 | 2 |
+
+    Le rappel des questions ne baisse pas. L'écart de macro-F1 est de +0,011, mais son
+    intervalle à 95 % est [-0,094 ; +0,113] : il contient 0, donc le gain n'est pas prouvé.
+    Les règles changent 15 étiquettes sur 95.
+  - **Ce qu'on apprend.** Les règles enlèvent presque toutes les fausses consignes, et les
+    infos sont mieux classées. En échange, elles perdent 3 vraies consignes sur les 5 que A
+    trouvait.
+  - **Leçon.** La règle de décision suivait la macro-F1, alors que la gêne vue dans
+    l'application vient des fausses consignes. On ne change pas la règle après coup. Une
+    prochaine gate pourrait fixer d'avance un critère sur la précision des consignes, sur de
+    nouvelles phrases annotées.
 
 ## Produit et cloud
 
