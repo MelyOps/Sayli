@@ -1,5 +1,6 @@
 """Vérifie le durcissement du Dockerfile en lisant son texte (sans lancer Docker)."""
 
+import json
 import re
 from pathlib import Path
 
@@ -91,9 +92,14 @@ def test_dockerignore_exclut_egg_info_partout():
 def test_cmd_lance_l_api_sur_le_port_de_terraform():
     """Le port 8000 est celui de target_port dans infra/terraform/main.tf."""
     assert arguments("CMD")[-1] == (
-        '["uvicorn", "sayli.api.app:app", "--host", "0.0.0.0", "--port", "8000"]'
+        '["uvicorn", "sayli.api.app:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]'
     )
     assert "target_port      = 8000" in (RACINE / "infra/terraform/main.tf").read_text()
+
+
+def test_cmd_ne_journalise_pas_les_adresses_ip():
+    """T61 : le journal d'accès d'uvicorn écrit l'adresse IP de chaque visite."""
+    assert "--no-access-log" in json.loads(arguments("CMD")[-1])
 
 
 # --- Whisper dans l'image (T43) ---
