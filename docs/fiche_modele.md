@@ -61,16 +61,19 @@ Sources : `README.md` (« Limites connues »), `DECISIONS.md` (« Produit et clo
 
 | Source | Étiquettes apportées | Phrases | Licence |
 | --- | --- | --- | --- |
-| MIAM, partie LORIA | `question`, `info`, `hors_categorie` | À COMPLÉTER | CC BY-SA 4.0, la fiche mentionne aussi NC : on applique la plus stricte, usage non commercial |
+| MIAM, partie LORIA | `question`, `info`, `hors_categorie` | 8 688 | CC BY-SA 4.0, la fiche mentionne aussi NC : on applique la plus stricte, usage non commercial |
 | Consignes relues à la main | `consigne` | 397 | les nôtres |
-| DailyDialog, traduit en français (DeepL) | `question`, `consigne`, `info` | À COMPLÉTER (2 000 demandées, au plus un tiers par étiquette) | CC BY-NC-SA 4.0 |
+| DailyDialog, traduit en français (DeepL) | `question`, `consigne`, `info` | 1 998 (2 000 demandées, au plus un tiers par étiquette) | CC BY-NC-SA 4.0 |
 
-**Nombre de phrases par étiquette, après suppression des doublons :** À COMPLÉTER. Le
-script d'entraînement l'affiche, mais aucun fichier du dépôt ne le garde.
+**Nombre de phrases par étiquette, après suppression des doublons :**
 
-- Les nombres du tableau sont comptés avant de retirer les doublons. Une phrase présente
-  deux fois n'est ensuite gardée qu'une fois ; si elle a deux étiquettes différentes, elle
-  est écartée.
+| question | consigne | info | hors_categorie | Total |
+| --- | --- | --- | --- | --- |
+| 1 315 | 1 060 | 1 259 | 1 937 | 5 571 |
+
+- Les nombres par source sont comptés avant de retirer les doublons : 11 083 phrases au
+  total. Une phrase présente plusieurs fois n'est ensuite gardée qu'une fois ; si elle a
+  deux étiquettes différentes, elle est écartée. Il en reste 5 571.
 - 80 % des phrases servent à apprendre et 20 % à vérifier (validation).
 - Les consignes sont en partie écrites par l'équipe, en partie générées avec l'aide d'une
   IA. Toutes ont été relues une par une.
@@ -82,7 +85,9 @@ dans un stockage privé, que la démo en ligne lit sans pouvoir le modifier. L'i
 publique utilisée seule n'a que la règle « ? » : elle ne reconnaît pas les consignes.
 
 Sources : `docs/donnees.md`, `DECISIONS.md` (T35, T36, T42),
-`src/sayli/modele/entrainer.py` (`ACTES_MIAM`, `PART_VALIDATION`).
+`src/sayli/modele/entrainer.py` (`ACTES_MIAM`, `PART_VALIDATION`, et `assembler` pour les
+nombres par étiquette), `mlflow.db` (version 2 : nombres par source et total). Cette base
+est locale, hors du dépôt.
 
 ## 4. Évaluation
 
@@ -194,8 +199,10 @@ Sources : `README.md` (« Limites connues »), `DECISIONS.md` (T38, T39, T45, T4
   encore à celles du DEV : stable sous 0,1, à surveiller de 0,1 à 0,25, dérive au-dessus.
   Il dit que quelque chose a changé, pas que le modèle se trompe. Le calcul se lance à la
   main. Le mode d'emploi est dans [`docs/surveillance.md`](surveillance.md).
-- **Alerte.** Une alerte quand le PSI dépasse le seuil est en cours de relecture
-  (T64, PR #148) : À COMPLÉTER quand elle sera fusionnée.
+- **Une alerte quand la dérive est forte.** Si un PSI dépasse 0,25, un script prépare une
+  issue GitHub avec des chiffres seulement. Il se lance à la main, et rien n'est envoyé
+  sans l'option `--ouvrir`. Sous 100 cartes, il n'y a pas d'alerte. Le mode d'emploi est
+  dans [`docs/surveillance.md`, section 5](surveillance.md#5-ouvrir-une-alerte).
 - **L'empreinte est vérifiée avant le chargement.** Un fichier de modèle peut exécuter du
   code quand on l'ouvre. L'application recalcule donc son SHA-256 et le compare à celui
   attendu avant de l'ouvrir.
@@ -203,7 +210,8 @@ Sources : `README.md` (« Limites connues »), `DECISIONS.md` (T38, T39, T45, T4
   qu'il manque ou que son empreinte est fausse, l'application refuse de démarrer.
 
 Sources : `src/sayli/surveillance/journal.py`, `src/sayli/surveillance/psi.py`,
-`src/sayli/modele/export.py`, `src/sayli/api/app.py`, `DECISIONS.md` (T41, T48, T61).
+`src/sayli/surveillance/alerte.py`, `src/sayli/modele/export.py`, `src/sayli/api/app.py`,
+`DECISIONS.md` (T41, T48, T61, T64).
 
 ## 8. Reproductibilité
 
