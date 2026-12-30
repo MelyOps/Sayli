@@ -118,4 +118,7 @@ python -m sayli.surveillance.alerte --logs export_drift.log --ouvrir   # l'ouvre
 - Sous 100 cartes en production, aucune issue : le PSI peut monter par simple hasard. Si
   c'est la référence qui a moins de 100 cartes, l'issue le dit.
 - Si une alerte est déjà ouverte, le script donne son numéro au lieu d'en créer une autre.
+- Pour essayer l'alerte sans journaux : `python -m sayli.surveillance.alerte --essai`. Les
+  chiffres sont inventés et l'issue le dit, avec un titre à part. Rien n'est envoyé sans
+  `--ouvrir`.
 - `--ouvrir` a besoin de GitHub CLI, connecté avec `gh auth login`.

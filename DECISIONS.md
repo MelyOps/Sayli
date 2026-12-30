@@ -471,6 +471,8 @@ Décisions du 8 décembre 2026.
   - *Minimum de cartes.* Pas d'alerte sous 100 cartes en production. Une référence de moins
     de 100 cartes est signalée dans l'issue sans bloquer : le DEV est petit, l'alerte ne
     partirait jamais.
+  - *Essai (`--essai`).* Joue toute l'alerte avec des chiffres inventés, sans lire de
+    journaux. L'issue a un autre titre et dit que c'est un essai ; elle aussi demande `--ouvrir`.
   - *Limite.* Rien n'est automatique : sans personne pour la lancer, pas d'alerte.
 - **Démo en ligne plus rapide (T60, 29 décembre 2026).** Le conteneur passe de 1 vCPU
   et 2 Gio à 2 vCPU et 4 Gio, pour que Whisper `small` transcrive plus vite. La

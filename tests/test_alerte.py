@@ -109,3 +109,56 @@ def test_erreur_de_gh_expliquee(lancer, gh, erreur, message):
     gh.erreur = erreur
     with pytest.raises(SystemExit, match=message):
         lancer(DERIVE, "--ouvrir")
+
+
+# --- --essai : des chiffres inventés, sans logs ni référence ---
+
+
+@pytest.fixture
+def essayer(tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)  # dossier vide : lire un fichier du dépôt échouerait
+
+    def _essayer(*options):
+        alerte.main(["--essai", *options])
+        return capsys.readouterr().out
+
+    return _essayer
+
+
+def test_essai_montre_une_alerte_sans_rien_envoyer(essayer, gh):
+    sortie = essayer()
+    assert sortie.startswith(alerte.TITRE_ESSAI)
+    assert "Ceci est un essai" in sortie
+    assert "Le PSI dépasse 0,250 pour : etiquette, regle." in sortie
+    assert "Rien n'a été envoyé" in sortie
+    assert gh.appels == []
+
+
+def test_essai_avec_ouvrir_cree_une_issue_marquee_essai(essayer, gh):
+    assert "Issue ouverte" in essayer("--ouvrir")
+    creation = gh.appels[-1]
+    assert creation[creation.index("--title") + 1] == alerte.TITRE_ESSAI
+    assert creation[creation.index("--body") + 1].startswith(alerte.MENTION_ESSAI)
+
+
+def test_essai_deja_ouvert_pas_de_deuxieme(essayer, gh):
+    gh.ouvertes = [{"number": 8, "title": alerte.TITRE_ESSAI}]
+    assert "#8" in essayer("--ouvrir")
+    assert len(gh.appels) == 1
+
+
+def test_un_essai_ouvert_ne_bloque_pas_une_vraie_alerte(lancer, gh):
+    gh.ouvertes = [{"number": 8, "title": alerte.TITRE_ESSAI}]
+    sortie = lancer(DERIVE, "--ouvrir")
+    assert "Issue ouverte" in sortie
+    assert "essai" not in sortie.lower()
+    creation = gh.appels[-1]
+    assert creation[creation.index("--title") + 1] == alerte.TITRE
+
+
+@pytest.mark.parametrize("options", [[], ["--essai", "--logs", "export.log"]])
+def test_il_faut_des_logs_ou_un_essai_pas_les_deux(gh, options):
+    with pytest.raises(SystemExit) as fin:
+        alerte.main(options)
+    assert fin.value.code == 2
+    assert gh.appels == []
