@@ -337,6 +337,25 @@ Décisions du 8 décembre 2026.
     Si `--resultats` change, `--modeles` et `--gagnant` doivent changer aussi. Sinon le flow
     refuse de démarrer : il écraserait le modèle jugé ou le modèle gagnant.
   - **Limite.** Pas de planification ni d'alerte : il faut lancer la commande soi-même.
+- **Démo de l'entraînement sur des phrases inventées (T62 et T63, 29 décembre 2026).**
+  `make demo` entraîne le champion puis lance le pipeline Prefect sur `exemples/`, sans
+  accès à `data/`. Un relecteur ou la CI peut ainsi vérifier la chaîne complète.
+  - **Données.** 150 phrases inventées, sans prénom ni lieu réel, aux formats lus par
+    `entrainer.py` et `pipeline.py`. Le DEV de démo a les 4 étiquettes et ne partage
+    aucune phrase avec l'entraînement. Le modèle s'appelle « démo » : ses scores ne
+    disent rien de la qualité de Sayli.
+  - **Tout dans `demo_sortie/`** (ignoré par git) : modèles, résultats de la gate,
+    suivi MLflow et état de Prefect. Chaque chemin est donné en option, aucune valeur
+    par défaut ne reste, donc rien n'est lu dans `data/` ni écrit dans `models/`,
+    `docs/resultats/` ou `mlflow.db`. Le Makefile fige `DEMO` et `EXEMPLES` : on ne
+    peut pas les changer en ligne de commande, et `make demo` n'efface que
+    `demo_sortie/`. Un test le vérifie à partir de `make -n demo`.
+  - **Makefile.** Cibles `aide` (par défaut), `installer`, `test`, `e2e`, `qualite`,
+    `lancer` et `demo`. Les commandes s'arrêtent à la première erreur.
+  - **CI.** `make demo` tourne à la fin du job lint-et-tests : une rupture entre
+    `entrainer.py`, la gate et le pipeline casse la CI.
+  - **Limite.** Avec si peu de phrases, la gate est facile à passer : la démo prouve que
+    la chaîne tourne, pas que le modèle est bon.
 
 ## Produit et cloud
 
