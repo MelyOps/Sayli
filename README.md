@@ -210,13 +210,16 @@ pas servir seul pour une décision médicale, juridique ou une urgence.
 - **Whisper est la limite n° 1.** Il peut enlever, ajouter ou changer un mot, ou perdre
   une information clé comme une heure ou une personne. Les « ? » se perdent quand on
   parle vite. Sur un silence, une phrase inventée qui n'est pas dans notre courte liste
-  passe encore.
+  passe encore. Il déforme aussi parfois un mot : « pas faux » est devenu « non faux ».
 - **Le français familier et l'argot** sont moins bien transcrits.
 - **Un accent** a semblé plus difficile pour une seule personne. C'est une
   observation, pas une mesure.
 - **Le modèle voit trop de consignes.** Sur les 95 phrases du DEV, le modèle A annonce
   17 consignes : 5 sont justes, sur 8 vraies consignes. Une info ou une phrase hors
   catégorie peut donc recevoir les boutons d'une consigne.
+- **Info et hors catégorie sont souvent confondues**, mais cela ne change pas les boutons :
+  les deux ont les mêmes. Seule exception : une info pratique (« demain », « travaux »…)
+  propose « Merci de me prévenir ».
 - **Les demandes polies dépendent du « ? ».** Une même demande (« Tu peux fermer la
   porte ») est classée en consigne sans « ? » et en question avec « ? ». Son type et
   ses boutons dépendent donc du « ? » que Whisper écrit ou oublie. C'est un exemple

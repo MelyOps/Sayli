@@ -422,6 +422,19 @@ Décisions du 8 décembre 2026.
     vouvoiement (vous, votre, vos), sans « rendez-vous ». La carte prend le plus
     fréquent ; sinon celui de tout l'enregistrement ; sinon vous. Avant, le code
     mettait tu par défaut, contrairement à la règle ci-dessous : c'était un bug.
+  - **Trois règles ajoutées en T66 (30 décembre 2026)**, après deux tests réels. Elles ne
+    touchent que les boutons, pas les étiquettes ni la gate.
+    - *Politesses* : « tout le monde » est accepté après bonjour, bonsoir, salut, merci ou
+      au revoir.
+    - *Demande polie en question* : « tu peux », « vous pouvez », « peux-tu »,
+      « pouvez-vous » ou « pourriez-vous » au début, suivi d'un infinitif, ou « s'il te
+      plaît » / « s'il vous plaît » dans la question, donne D'accord, Oui, Non, Une minute.
+      Une permission (« je peux… ? », « on peut… ? ») garde Oui, Non. Deux exceptions : un
+      vrai choix « X ou Y » garde ses deux choix, et une question ouverte avec « s'il vous
+      plaît » (« Où est la gare… ») reste ouverte, car Oui ou Non n'y répond pas.
+    - *« X ou Y » de même forme* : si Y a un article, X garde le sien (cherché jusqu'à deux
+      mots plus tôt) ; si un seul des deux a un article, on l'enlève. L'article ne compte
+      plus dans la limite de 3 mots.
   - Limite : dans « X ou Y », X est coupé au nombre de mots de Y, donc « une ou deux
     valises » donne encore un bouton maladroit.
   - Des phrases essayées par l'équipe ont servi à écrire ces règles : elles ne
