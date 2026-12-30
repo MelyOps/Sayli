@@ -60,4 +60,5 @@ RUN /usr/local/bin/python -m pip uninstall -y pip setuptools wheel
 
 USER sayli
 
-CMD ["uvicorn", "sayli.api.app:app", "--host", "0.0.0.0", "--port", "8000"]
+# --no-access-log (T61) : pas d'adresse IP dans les journaux, à côté des mesures de dérive.
+CMD ["uvicorn", "sayli.api.app:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]

@@ -6,7 +6,16 @@
 
 const DUREE_MAX_MS = 120 * 1000;
 
+// Niveau du micro (T55). Même seuil que NIVEAU_PRESQUE_NUL dans voix.py.
+const NIVEAU_PRESQUE_NUL = 0.001;
+const DELAI_SANS_SON_MS = 3000;
+const PAS_NIVEAU_MS = 150;
+
+const RIEN_ENTENDU = "Je n'ai rien entendu. Vérifiez le micro, puis réessayez.";
+const ENREGISTREMENT = "Enregistrement en cours. Appuyez sur Arrêter à la fin.";
+
 const etat = document.getElementById("etat");
+const texteNiveau = document.getElementById("niveau");
 const zoneCartes = document.getElementById("cartes");
 const boutonEnregistrer = document.getElementById("enregistrer");
 const champFichier = document.getElementById("fichier");
@@ -60,7 +69,7 @@ function demanderAutre() {
 function afficherCartes(cartes) {
   zoneCartes.replaceChildren();
   if (cartes.length === 0) {
-    annoncer("Aucune phrase reconnue.");
+    annoncer(RIEN_ENTENDU);
     return;
   }
   for (const carte of cartes) {
@@ -130,6 +139,50 @@ champFichier.addEventListener("change", () => {
 // Enregistrement au micro : arrêt par un second appui, ou tout seul au bout de 2 minutes.
 let enregistreur = null;
 let minuteur = null;
+let arreterNiveau = () => {};
+
+// Une personne sourde ne peut pas entendre que son micro est coupé : on le lui montre.
+// Le texte #niveau suit le son en direct, sans être annoncé. Seul le passage à « ne capte
+// rien » (et le retour du son) va dans #etat, que le lecteur d'écran annonce.
+// Rien n'est enregistré ici : on lit seulement le volume.
+function suivreNiveau(flux) {
+  if (!window.AudioContext) return () => {};
+  const contexte = new AudioContext();
+  const analyseur = contexte.createAnalyser();
+  analyseur.fftSize = 8192; // environ 170 ms de son : plus que PAS_NIVEAU_MS, donc aucun trou
+  contexte.createMediaStreamSource(flux).connect(analyseur);
+  contexte.resume().catch(() => {});
+  const mesures = new Float32Array(analyseur.fftSize);
+  let dernierSon = Date.now();
+  let muet = false;
+
+  const horloge = setInterval(() => {
+    if (contexte.state !== "running") {
+      dernierSon = Date.now(); // pas de mesure possible : on ne dit pas « rien » à tort
+      return;
+    }
+    analyseur.getFloatTimeDomainData(mesures);
+    const moyenne = mesures.reduce((somme, x) => somme + x, 0) / mesures.length;
+    const variance = mesures.reduce((somme, x) => somme + (x - moyenne) ** 2, 0) / mesures.length;
+    const son = Math.sqrt(variance) >= NIVEAU_PRESQUE_NUL;
+    if (son) dernierSon = Date.now();
+    const message = son ? "Micro : du son arrive." : "Micro : pas de son.";
+    if (texteNiveau.textContent !== message) texteNiveau.textContent = message;
+    texteNiveau.hidden = false;
+    const maintenantMuet = Date.now() - dernierSon >= DELAI_SANS_SON_MS;
+    if (maintenantMuet !== muet) {
+      muet = maintenantMuet;
+      annoncer(muet ? "Le micro ne capte rien." : ENREGISTREMENT);
+    }
+  }, PAS_NIVEAU_MS);
+
+  return () => {
+    clearInterval(horloge);
+    texteNiveau.hidden = true;
+    texteNiveau.textContent = "";
+    contexte.close().catch(() => {});
+  };
+}
 
 async function demarrer() {
   if (!navigator.mediaDevices || !window.MediaRecorder) {
@@ -147,6 +200,7 @@ async function demarrer() {
   enregistreur = new MediaRecorder(flux);
   enregistreur.addEventListener("dataavailable", (e) => morceaux.push(e.data));
   enregistreur.addEventListener("stop", () => {
+    arreterNiveau();
     flux.getTracks().forEach((piste) => piste.stop());
     const type = enregistreur.mimeType || "audio/webm";
     enregistreur = null;
@@ -156,7 +210,12 @@ async function demarrer() {
   minuteur = setTimeout(arreter, DUREE_MAX_MS);
   boutonEnregistrer.textContent = "Arrêter";
   boutonEnregistrer.setAttribute("aria-pressed", "true");
-  annoncer("Enregistrement en cours. Appuyez sur Arrêter à la fin.");
+  annoncer(ENREGISTREMENT);
+  try {
+    arreterNiveau = suivreNiveau(flux);
+  } catch (_) {
+    arreterNiveau = () => {}; // sans mesure du niveau, l'enregistrement marche quand même
+  }
 }
 
 function arreter() {

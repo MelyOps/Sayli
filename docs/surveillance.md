@@ -23,6 +23,8 @@ Une ligne JSON par carte, avec trois mesures et rien d'autre :
 - `regle` : `true` si la règle « ? » a décidé, `false` si c'est le modèle.
 
 **Jamais le texte, jamais l'audio.** Un test de `tests/test_api.py` le vérifie.
+L'image lance aussi uvicorn avec `--no-access-log` (T61) : aucune adresse IP n'est
+écrite à côté de ces mesures.
 
 ## 2. Produire la référence
 
@@ -93,6 +95,9 @@ Supprimer `export_drift.log` après le calcul.
   autrement.
 - **Le DEV contient plus de consignes que la vie courante** (tirage ciblé, T38) : un
   écart sur `etiquette` peut venir de là dès le premier calcul.
+- **Le DEV a été transcrit par des humains, la production par Whisper**, qui perd
+  parfois les « ? ». Un écart sur `regle` peut donc apparaître dès le premier calcul,
+  sans vraie dérive.
 
 Le PSI dit que quelque chose a bougé, pas que le modèle se trompe. Pour le savoir, il
 faut de nouvelles phrases annotées, avec l'accord des personnes. En cas de dérive,
