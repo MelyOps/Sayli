@@ -587,7 +587,9 @@ Décisions du 8 décembre 2026.
     milieu, puis on recommence si besoin.
   - *Jamais.* Couper entre un nombre et son mot (« 9 heures », « à 16 h »), ni créer une
     carte de moins de 3 mots, sauf une phrase entière (« Merci. »). Une phrase qui finit par
-    « ? » n'est jamais coupée à la virgule : le début perdrait son « ? ».
+    « ? » n'est jamais coupée à la virgule : le début perdrait son « ? ». Si elle fait
+    20 mots ou moins, elle n'est pas coupée non plus à une pause : « Est-ce que vous avez…
+    votre carte vitale ? » reste une seule carte.
   - *Texte.* Il reste celui de Whisper, virgule finale comprise. Si les mots datés ne
     redonnent pas exactement le texte du segment, on garde le texte et les temps du segment.
   - *`/analyser`.* Un texte tapé n'a pas de temps : seules les règles (a) et (c) s'appliquent.
@@ -599,6 +601,8 @@ Décisions du 8 décembre 2026.
   - *Limites.* Un récit long sans virgule ni pause reste une longue carte. Un mot isolé
     entre deux silences, sans ponctuation, reste collé à la suite. Les temps des mots sont
     estimés par Whisper, et ce calcul ajoute du travail : la vitesse est à remesurer en ligne.
+    Une info et une question dites à la suite sans point restent sur la même carte (jusqu'à
+    20 mots).
 
 ## Documentation
 
