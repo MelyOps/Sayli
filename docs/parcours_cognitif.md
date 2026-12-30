@@ -38,7 +38,7 @@ Des profils inventés : aucune vraie personne.
 | --- | --- | --- |
 | Lina | Le français écrit peut être plus difficile pour des personnes nées sourdes, parce qu'elles ont eu moins accès à l'information. Ce n'est pas vrai pour tout le monde. Donc : phrases courtes et mots simples. | Conseil national de l'Ordre des médecins, février 2021, page 9 : <https://www.conseil-national.medecin.fr/sites/default/files/2025-05/cnom_rapport_cru_2020.pdf> |
 | Bernard | Après 85 ans, environ une personne sur deux est gênée pour entendre (DREES, rapport 2009-2010). | <https://surdites-info-service.fr/les-chiffres-de-la-surdite-et-de-la-perte-daudition> |
-| Sarah | Un quart des soignants interrogés ne prennent les rendez-vous que par téléphone : être à l'aise à l'écrit ne suffit donc pas toujours. Le nombre de réponses n'est pas indiqué. | Infosens : <https://www.infosens.fr/projets/enquetes-acces-aux-soins> |
+| Sarah | Un quart des médecins interrogés ne prennent les rendez-vous que par téléphone : être à l'aise à l'écrit ne suffit donc pas toujours. Le nombre de réponses n'est pas indiqué. | Infosens : <https://www.infosens.fr/projets/enquetes-acces-aux-soins> |
 | Le bouton « Tu peux répéter ? » | Dans des entretiens, des personnes racontent qu'elles n'osent pas toujours faire répéter. Ce sont des entretiens, pas un pourcentage. | Étude qualitative de l'Inpes, 31 personnes interrogées en 2010 et 14 en 2011, pages 12 et 13 : <https://www.firah.org/upload/notices2/avril2013/rapport-a-la-sante-surdite-resultats-etude-qualitative.pdf> |
 
 ## 3. Les 3 scénarios
