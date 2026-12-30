@@ -151,7 +151,14 @@ def test_analyser_question_fermee():
         {
             "texte": "Tu viens ce soir ?",
             "etiquette": "question",
-            "boutons": ["Oui", "Non", "Je ne sais pas", "Une minute", "Tu peux répéter ?"],
+            "boutons": [
+                "Oui",
+                "Non",
+                "Je ne sais pas",
+                "Une minute",
+                "Autre…",
+                "Tu peux répéter ?",
+            ],
         }
     ]
 
@@ -164,8 +171,46 @@ def test_analyser_plusieurs_phrases_une_carte_chacune():
         "Vous préférez le matin ou l'après-midi ?",
     ]
     assert [c["etiquette"] for c in cartes] == ["info", "question"]
-    assert cartes[0]["boutons"] == ["Compris", "Merci", "Vous pouvez répéter ?"]
+    # Info pratique (« demain ») au vouvoiement.
+    assert cartes[0]["boutons"] == [
+        "Ah bon ?",
+        "Ah mince",
+        "Je vois",
+        "Merci de me prévenir",
+        "Autre…",
+        "Vous pouvez répéter ?",
+    ]
     assert cartes[1]["boutons"][:2] == ["Matin", "L'après-midi"]
+
+
+def test_analyser_registre_de_tout_l_enregistrement():
+    # La 2e et la 3e carte n'ont ni tu ni vous : elles prennent le tu des autres cartes.
+    texte = "Tu viens ce soir ? Le bus est en retard. Merci."
+    cartes = client().post("/analyser", json={"texte": texte}).json()
+    assert [c["texte"] for c in cartes] == ["Tu viens ce soir ?", "Le bus est en retard.", "Merci."]
+    assert cartes[1]["boutons"] == [
+        "Sérieux ?",
+        "Oh non",
+        "Haha",
+        "Ok",
+        "Autre…",
+        "Tu peux répéter ?",
+    ]
+    assert cartes[2]["boutons"] == ["De rien", "Avec plaisir", "Autre…", "Tu peux répéter ?"]
+
+
+def test_analyser_sans_tu_ni_vous_donne_vous():
+    texte = "Bonjour madame. Le docteur a vingt minutes de retard."
+    cartes = client().post("/analyser", json={"texte": texte}).json()
+    assert cartes[0]["boutons"] == ["Bonjour", "Autre…", "Vous pouvez répéter ?"]
+    assert cartes[1]["boutons"] == [
+        "Ah bon ?",
+        "Ah mince",
+        "Je vois",
+        "D'accord",
+        "Autre…",
+        "Vous pouvez répéter ?",
+    ]
 
 
 @pytest.mark.parametrize(
