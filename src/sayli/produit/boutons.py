@@ -46,7 +46,24 @@ _SUJET = re.compile(
     r"(^|\s)(tu|je|on|il|elle|ils|elles|nous|vous|ça|c['’]est|t['’]\S*|j['’]\S*)(?=\s|$)",
     re.IGNORECASE,
 )
-MOTS_MAX_PAR_CHOIX = 3
+MOTS_MAX_PAR_CHOIX = 3  # sans compter l'article : « le chocolat au lait » passe
+
+# Article au début d'un choix. « de la », « de l' » comptent comme un seul article.
+_ARTICLE = re.compile(r"(?:(?:le|la|les|un|une|des|du|de la)\s+|(?:de )?l['’])", re.IGNORECASE)
+MOTS_AVANT_POUR_ARTICLE = 2  # on cherche l'article de X jusqu'à 2 mots plus tôt
+
+# Demande polie en question (« Tu peux baisser le son ? ») : D'accord, en plus de Oui et Non.
+# Après « tu peux », il faut un infinitif, avec au plus trois petits mots avant lui.
+_DEMANDE_POLIE = re.compile(
+    r"\W*(?:tu peux|vous pouvez|peux[- ]tu|pouvez[- ]vous|pourriez[- ]vous)\s+"
+    r"(?:(?:me|te|le|la|les|lui|leur|nous|vous|y|en|pas|bien|juste|aussi|encore|vite)\s+"
+    r"|[mtl]['’]\s*){0,3}"
+    r"(?:[mtl]['’])?(?!hier\b)\w*(?:er|ir|re|oir)\b",
+    re.IGNORECASE,
+)
+_S_IL_VOUS_PLAIT = re.compile(r"\bs['’]il (?:te|vous) pla[iî]t\b", re.IGNORECASE)
+# « Je peux… ? », « on peut… ? » demandent une permission : la réponse reste Oui ou Non.
+_PERMISSION = re.compile(r"\b(?:je peux|on peut|puis-je|peut-on)\b", re.IGNORECASE)
 
 # « Tu sais quoi ? » seulement si « quoi » termine la phrase (« Tu sais quoi faire ? »
 # est une vraie question). « Tu sais où… ? » : la personne peut aussi répondre oui.
@@ -68,11 +85,14 @@ POLITESSES = {
     "bonne journée": ["Au revoir", "Bonne journée"],
     "merci": ["De rien", "Avec plaisir"],
 }
+_TOUT_LE_MONDE = re.compile(r"^(bonjour|bonsoir|salut|merci|au revoir) tout le monde$")
 
 
 def _choix_valide(choix: str) -> bool:
-    mots = choix.split()
-    return 0 < len(mots) <= MOTS_MAX_PAR_CHOIX and not _SUJET.search(choix)
+    if _SUJET.search(choix):
+        return False
+    mots = _ARTICLE.sub("", choix, count=1).split() if _ARTICLE.match(choix) else choix.split()
+    return 0 < len(mots) <= MOTS_MAX_PAR_CHOIX
 
 
 def _liste_de_choix(texte: str) -> bool:
@@ -90,15 +110,19 @@ def _liste_de_choix(texte: str) -> bool:
 
 
 def sous_type_question(texte: str) -> str:
-    """Renvoie "fermee", "x_ou_y", "ouverte", "sais_quoi" ou "sais_ou".
+    """Renvoie "fermee", "x_ou_y", "ouverte", "sais_quoi", "sais_ou" ou "demande_polie".
 
     - « ou pas », « ou non », « oui ou non », « ou quoi » : fermée.
     - « A, B ou C » : ouverte, pour ne jamais cacher un choix.
     - « X ou Y » : deux boutons si X et Y font 3 mots ou moins, sans sujet ;
       sinon ouverte.
+    - « Tu peux » ou « vous pouvez » suivi d'un verbe : demande polie, sauf « X ou Y ».
+      « s'il te plaît » aussi, sauf dans une question ouverte (« Où est la gare, s'il
+      vous plaît ? ») ou une permission (« Je peux entrer, s'il vous plaît ? »).
     """
+    demande_polie = _DEMANDE_POLIE.match(texte) is not None
     if _OUI_OU_NON.search(texte):
-        return "fermee"
+        return "demande_polie" if demande_polie else "fermee"
     if _SEPARATEUR_X_OU_Y in texte.lower():
         if _liste_de_choix(texte):
             return "ouverte"
@@ -109,8 +133,12 @@ def sous_type_question(texte: str) -> str:
         return "sais_quoi"
     if _SAIS_OU.search(texte):
         return "sais_ou"
+    if demande_polie:
+        return "demande_polie"
     if _INTERROGATIF.search(texte):
         return "ouverte"
+    if _S_IL_VOUS_PLAIT.search(texte) and not _PERMISSION.search(texte):
+        return "demande_polie"
     return "fermee"
 
 
@@ -118,19 +146,47 @@ def _majuscule(mots: str) -> str:
     return mots[:1].upper() + mots[1:]
 
 
+def _debut_de_x(mots: list[str], n: int) -> int | None:
+    """Où commence X s'il a un article : aux n derniers mots, un peu avant, ou après."""
+    debut = max(len(mots) - n, 0)
+    plus_tot = range(debut, max(debut - MOTS_AVANT_POUR_ARTICLE, 0) - 1, -1)
+    for i in [*plus_tot, *range(debut + 1, len(mots))]:
+        if i < debut and mots[i].endswith(","):
+            break  # une virgule sépare X de ce qui précède
+        if _ARTICLE.match(" ".join(mots[i:])):
+            # « de la soupe » : garder « de » avec « la ».
+            partitif = (
+                i > 0 and mots[i - 1].lower() == "de" and mots[i].lower()[:2] in ("la", "l'", "l’")
+            )
+            return i - 1 if partitif else i
+    return None
+
+
 def choix_x_ou_y(texte: str) -> tuple[str, str]:
     """X et Y autour du dernier " ou ", courts pour tenir sur un bouton.
 
     Y = ce qui suit " ou ", sans la ponctuation finale.
     X = autant de mots que Y, juste avant " ou ", sans virgule éventuelle.
-    Les deux commencent par une majuscule.
-    Exemple : "Tu veux du thé ou du café ?" -> ("Du thé", "Du café").
+    Les deux ont la même forme : si Y a un article, X garde le sien ; si un seul des deux
+    a un article, on l'enlève. Les deux commencent par une majuscule.
+    Exemples : "Tu veux du thé ou du café ?" -> ("Du thé", "Du café") ;
+    "Vous préférez le matin ou l'après-midi ?" -> ("Le matin", "L'après-midi").
     """
     position = texte.lower().rindex(_SEPARATEUR_X_OU_Y)
-    avant = texte[:position].strip().rstrip(",").strip()
+    mots = texte[:position].strip().rstrip(",").split()
     y = texte[position + len(_SEPARATEUR_X_OU_Y) :].strip().rstrip("?!. ")
-    nombre_de_mots = max(len(y.split()), 1)
-    x = " ".join(avant.split()[-nombre_de_mots:]).strip(",").strip()
+    n = max(len(y.split()), 1)
+    if _ARTICLE.match(y):
+        debut = _debut_de_x(mots, n)
+        if debut is None:  # X n'a pas d'article : Y perd le sien
+            y = _ARTICLE.sub("", y, count=1)
+            debut = max(len(mots) - max(len(y.split()), 1), 0) if len(mots) > n else 0
+        x = " ".join(mots[debut:])
+    else:
+        x = " ".join(mots[-n:])
+        if _ARTICLE.match(x):
+            x = _ARTICLE.sub("", x, count=1)
+    x = x.strip(",").strip()
     return _majuscule(x), _majuscule(y)
 
 
@@ -165,7 +221,8 @@ def bouton_repeter(texte: str, contexte: str = "") -> str:
 def politesse(texte: str) -> list[str] | None:
     """Les boutons d'une carte qui n'est qu'une politesse, sinon None."""
     reste = _MOTS_ACCEPTES.sub(" ", _PONCTUATION.sub(" ", texte.lower()))
-    return POLITESSES.get(" ".join(reste.split()))
+    reste = _TOUT_LE_MONDE.sub(r"\1", " ".join(reste.split()))
+    return POLITESSES.get(reste)
 
 
 def boutons(etiquette: str, texte: str, contexte: str = "") -> list[str]:
@@ -183,6 +240,8 @@ def boutons(etiquette: str, texte: str, contexte: str = "") -> list[str]:
         sous_type = sous_type_question(texte)
         if sous_type == "fermee":
             debut = ["Oui", "Non", "Je ne sais pas", "Une minute"]
+        elif sous_type == "demande_polie":
+            debut = ["D'accord", "Oui", "Non", "Une minute"]
         elif sous_type == "x_ou_y":
             debut = [*choix_x_ou_y(texte), "Je ne sais pas", "Une minute"]
         elif sous_type == "sais_quoi":

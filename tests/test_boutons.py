@@ -4,7 +4,14 @@ import re
 
 import pytest
 
-from sayli.produit.boutons import AUTRE, boutons, choix_x_ou_y, registre, sous_type_question
+from sayli.produit.boutons import (
+    AUTRE,
+    boutons,
+    choix_x_ou_y,
+    politesse,
+    registre,
+    sous_type_question,
+)
 
 TU = "Tu peux répéter ?"
 VOUS = "Vous pouvez répéter ?"
@@ -42,7 +49,7 @@ QUESTIONS_X_OU_Y = [
     ("Tu veux du thé ou du café ?", ("Du thé", "Du café")),
     ("Vous préférez payer par carte ou en espèces ?", ("Par carte", "En espèces")),
     ("Tu pars aujourd'hui ou demain ?", ("Aujourd'hui", "Demain")),
-    ("Vous préférez le matin ou l'après-midi ?", ("Matin", "L'après-midi")),
+    ("Vous préférez le matin ou l'après-midi ?", ("Le matin", "L'après-midi")),
     ("On prend le bus ou le train ?", ("Le bus", "Le train")),
     ("Tu veux la rouge ou la bleue ?", ("La rouge", "La bleue")),
     ("Qui veut de la soupe ou de la salade ?", ("De la soupe", "De la salade")),
@@ -53,6 +60,19 @@ QUESTIONS_X_OU_Y = [
     ("Tu veux du thé, ou du café ?", ("Du thé", "Du café")),
     # Une virgule plus tôt, avec un sujet entre elle et « ou », non plus.
     ("Et sinon, tu veux du thé ou du café ?", ("Du thé", "Du café")),
+    # Même forme des deux côtés (T66) : les deux articles, ou aucun.
+    (
+        "Tu préfères la tarte aux pommes ou la tarte salée ?",
+        ("La tarte aux pommes", "La tarte salée"),
+    ),
+    ("Tarte aux pommes ou la tarte salée ?", ("Tarte aux pommes", "Tarte salée")),
+    ("Tu veux la soupe ou le gros gratin doré ?", ("La soupe", "Le gros gratin doré")),
+    ("Vous préférez jeudi ou le vendredi ?", ("Jeudi", "Vendredi")),
+    ("Tu prends le bus ou tramway ?", ("Bus", "Tramway")),
+    ("Tu veux de la soupe ou du pain ?", ("De la soupe", "Du pain")),
+    ("Tu veux de l’eau ou du jus ?", ("De l’eau", "Du jus")),
+    # Une demande polie avec deux choix garde les deux choix.
+    ("Tu peux prendre le seau ou la pelle ?", ("Le seau", "La pelle")),
 ]
 
 QUESTIONS_OUI_OU_NON = [
@@ -227,12 +247,41 @@ POLITESSES = [
     ("Bonne journée, madame.", ["Au revoir", "Bonne journée"]),
     ("Merci.", ["De rien", "Avec plaisir"]),
     ("Merci beaucoup !", ["De rien", "Avec plaisir"]),
+    ("Bonjour, tout le monde.", ["Bonjour"]),
+    ("Bonsoir tout le monde !", ["Bonsoir"]),
+    ("Salut tout le monde", ["Salut"]),
+    ("Merci beaucoup tout le monde !", ["De rien", "Avec plaisir"]),
+    ("Au revoir tout le monde.", ["Au revoir", "Bonne journée"]),
+]
+
+DEMANDES_POLIES = [
+    "Tu peux baisser la musique ?",
+    "Vous pouvez m'ouvrir le portail ?",
+    "Peux-tu me prêter un stylo ?",
+    "Pouvez-vous patienter ici ?",
+    "Pourriez-vous nous envoyer la facture ?",
+    "Vous pouvez me l'écrire ?",
+    "Tu peux me dire où tu ranges les verres ?",
+    "Tu m'attends, s'il te plaît ?",
+    "Votre nom, s’il vous plaît ?",
+    "Vous signez là, s'il vous plait ?",  # sans accent circonflexe
+]
+
+# La réponse reste Oui / Non : une permission, ou « tu peux » sans verbe.
+PERMISSIONS = [
+    "Je peux ouvrir la fenêtre ?",
+    "On peut s'asseoir ici ?",
+    "Je peux entrer, s'il vous plaît ?",
+    "On peut commencer, s'il te plaît ?",
+    "Tu peux ?",
+    "Vous pouvez demain ?",
 ]
 
 TOUTES = (
     [("question", t) for t in QUESTIONS_FERMEES + QUESTIONS_OUVERTES]
     + [("question", t) for t, _ in QUESTIONS_X_OU_Y]
     + [("question", t) for t in QUESTIONS_OUI_OU_NON + QUESTIONS_OU_SANS_CHOIX]
+    + [("question", t) for t in DEMANDES_POLIES + PERMISSIONS]
     + [("question", t) for t in LISTES_DE_CHOIX + SAIS_QUOI + SAIS_QUOI_SUIVI + SAIS_OU]
     + [("consigne", t) for t in CONSIGNES]
     + [("info", t) for t in INFOS_TU + INFOS_VOUS + INFOS_SANS_REGISTRE]
@@ -350,6 +399,34 @@ def test_tu_sais_ou(texte):
         AUTRE,
         repeter(texte),
     ]
+
+
+@pytest.mark.parametrize("texte", DEMANDES_POLIES)
+def test_demande_polie_en_question(texte):
+    assert sous_type_question(texte) == "demande_polie"
+    assert boutons("question", texte) == [
+        "D'accord",
+        "Oui",
+        "Non",
+        "Une minute",
+        AUTRE,
+        repeter(texte),
+    ]
+
+
+@pytest.mark.parametrize("texte", PERMISSIONS)
+def test_permission_garde_oui_et_non(texte):
+    assert boutons("question", texte)[:3] == ["Oui", "Non", "Je ne sais pas"]
+
+
+def test_s_il_vous_plait_ne_change_pas_une_question_ouverte():
+    texte = "Où est la pharmacie, s'il vous plaît ?"
+    assert boutons("question", texte)[:2] == ["Je ne sais pas", "Une minute"]
+
+
+def test_tout_le_monde_dans_une_phrase_n_est_pas_une_politesse():
+    assert politesse("Tout le monde est arrivé.") is None
+    assert politesse("Bonjour, tout le monde est là.") is None
 
 
 # --- Consigne, info, hors_categorie ---

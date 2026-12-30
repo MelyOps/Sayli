@@ -180,7 +180,7 @@ def test_analyser_plusieurs_phrases_une_carte_chacune():
         "Autre…",
         "Vous pouvez répéter ?",
     ]
-    assert cartes[1]["boutons"][:2] == ["Matin", "L'après-midi"]
+    assert cartes[1]["boutons"][:2] == ["Le matin", "L'après-midi"]
 
 
 def test_analyser_registre_de_tout_l_enregistrement():
