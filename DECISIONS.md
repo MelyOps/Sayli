@@ -247,6 +247,46 @@ Décisions du 8 décembre 2026.
     que 8 consignes : leur score est fragile.
   - **Suite.** Le jeu scellé s'ouvrira au jour 6, avec
     `--final --hybride --modele models/challenger`.
+- **Mesure de bout en bout, de l'audio à l'étiquette (T53, 29 décembre 2026, écrite
+  avant de voir le résultat).** `python -m sayli.evaluation.bout_en_bout` classe chaque
+  phrase deux fois avec le même modèle hybride : une fois avec le texte écrit par une
+  personne, une fois avec le texte de Whisper (réglages de production de `api/voix.py`).
+  - **Ce qu'elle sert à faire.** Décrire le système tel qu'il marche. Elle ne sert pas à
+    changer le modèle A, les règles ni les seuils.
+  - **Deux modes.** Le DEV (95 phrases) : les phrases MPF sont découpées en mémoire dans
+    leur audio, avec une marge fixe de 0,2 s avant et après, sans dépasser les bords du
+    fichier. Cette marge est fixée avant la mesure et n'est pas réglée sur les résultats.
+    Nos audios inventés (`--dossier`) : sans fichier d'étiquettes, pas de macro-F1,
+    seulement la part de phrases qui reçoivent la même étiquette dans les deux cas.
+  - **Rien n'est retiré.** Une phrase où Whisper ne rend rien reste dans le calcul,
+    comptée « rien entendu » et comme une erreur : un oubli de sa vraie classe, sans
+    fausse alarme dans une autre. Les phrases sans audio sont comptées et affichées :
+    DinG, fichier absent, ou phrase dont la fin (sans la marge) dépasse la durée du
+    fichier (`hors_du_fichier`) : son son n'existe pas, ce n'est pas une erreur de
+    Whisper. Si seule la marge dépasse, la phrase est mesurée. Les audios illisibles sont comptés à part : un fichier absent
+    est normal, un fichier qu'on n'arrive pas à lire est un problème à voir.
+  - **Chiffres seulement.** Phrases mesurées, sans audio, audio illisible, rien entendu,
+    macro-F1 et rappel des questions dans les deux cas, écart de macro-F1 avec son
+    intervalle à 95 % (bootstrap apparié de la gate), part des « ? » gardés, taux
+    d'erreur de mots, empreinte du modèle et nom du modèle Whisper. Jamais une phrase, un id ou un nom de
+    fichier, même dans une erreur. Un chemin vers un jeu scellé est refusé, et un
+    résultat existant n'est jamais écrasé. Le DEV écrit
+    `docs/resultats/bout_en_bout_<date>.json`. Le mode `--dossier` écrit
+    `bout_en_bout_dossier_<date>_<empreinte>.json`, avec les 12 premiers caractères du
+    SHA-256 de `reference.tsv` : chacune peut le lancer le même jour sur ses audios, sans
+    conflit et sans qu'aucun nom de dossier apparaisse.
+  - **Tri des audios (29 décembre 2026, avant de voir le moindre score).** Chaque audio
+    MPF est comparé à sa transcription : le volume du son doit monter et descendre aux
+    moments où le texte dit que quelqu'un parle. Le contrôle n'utilise pas Whisper pour
+    comprendre les mots. Sur 57 enregistrements : 47 alignés et gardés, 4 décalés (de
+    0,6 à 2,5 s) et 6 incertains, écartés. Restent 74 phrases MPF sur 85 ; les 11 autres
+    sont écartées parce que leur audio est refusé ou s'arrête avant elles.
+  - **Limites.** La coupe en cartes n'est pas mesurée ici. La marge peut attraper un mot
+    d'une autre personne. La mesure ne porte que sur les phrases qui ont un audio : ses
+    scores ne se comparent pas à ceux de la gate (95 phrases), seulement entre eux. Le
+    script écrit aussi cette dernière limite dans sa sortie. Les audios incertains sont
+    peut-être plus bruyants, donc plus difficiles que ceux qu'on garde. Et chaque phrase
+    est transcrite seule, alors qu'en vrai Whisper entend tout l'enregistrement.
 - **Surveillance de la dérive par PSI (T48, 28 décembre 2026).** Le PSI compare la
   répartition des cartes en production à celle du DEV. Mode d'emploi :
   `docs/surveillance.md`.
