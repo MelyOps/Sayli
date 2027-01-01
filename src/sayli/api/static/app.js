@@ -14,10 +14,22 @@ const PAS_NIVEAU_MS = 150;
 const RIEN_ENTENDU = "Je n'ai rien entendu. Vérifiez le micro, puis réessayez.";
 const ENREGISTREMENT = "Enregistrement en cours. Appuyez sur Arrêter à la fin.";
 
+// Le nom affiché de chaque type. L'étiquette interne (hors_categorie) ne change pas.
+const NOMS_DES_TYPES = {
+  question: "Question",
+  consigne: "Consigne",
+  info: "Info",
+  hors_categorie: "Hors catégorie",
+};
+
 const etat = document.getElementById("etat");
 const texteNiveau = document.getElementById("niveau");
 const zoneCartes = document.getElementById("cartes");
 const boutonEnregistrer = document.getElementById("enregistrer");
+const texteEnregistrer = document.getElementById("enregistrer-texte");
+const texteTemps = document.getElementById("temps");
+const aucuneCarte = document.getElementById("aucune-carte");
+const boutonEcrire = document.getElementById("ecrire");
 const champFichier = document.getElementById("fichier");
 const formulaireTexte = document.getElementById("formulaire-texte");
 const champTexte = document.getElementById("texte");
@@ -30,8 +42,16 @@ const listeGardees = document.getElementById("gardees");
 
 let garderActif = false;
 
-function annoncer(message) {
+// genre : "attente" (petit rond qui tourne), "erreur" (encadré), ou rien.
+function annoncer(message, genre = "") {
+  etat.dataset.genre = genre;
   etat.textContent = message;
+}
+
+// Une erreur peut arriver quand on est plus bas dans la page : on la ramène à l'écran.
+function annoncerErreur(message) {
+  annoncer(message, "erreur");
+  etat.scrollIntoView({ block: "nearest" });
 }
 
 async function erreurLisible(reponse) {
@@ -41,7 +61,7 @@ async function erreurLisible(reponse) {
   } catch (_) {
     // corps non JSON : message générique ci-dessous
   }
-  return "Une erreur est survenue (" + reponse.status + ").";
+  return "Désolé, une erreur est survenue (" + reponse.status + "). Réessayez dans un instant.";
 }
 
 function element(balise, texte, classe) {
@@ -54,7 +74,8 @@ function element(balise, texte, classe) {
 function montrerReponse(texte) {
   formulaireAutre.hidden = true;
   texteReponse.textContent = texte;
-  dialogue.showModal();
+  dialogue.setAttribute("aria-labelledby", "reponse-texte");
+  if (!dialogue.open) dialogue.showModal();
   document.getElementById("fermer").focus();
 }
 
@@ -62,20 +83,29 @@ function demanderAutre() {
   texteReponse.textContent = "";
   champAutre.value = "";
   formulaireAutre.hidden = false;
+  dialogue.setAttribute("aria-labelledby", "autre-titre");
   dialogue.showModal();
   champAutre.focus();
 }
 
+// Défilement doux vers la nouvelle carte, aucun si la personne a demandé moins d'animations.
+function allerA(carte) {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  carte.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
 function afficherCartes(cartes) {
   zoneCartes.replaceChildren();
+  aucuneCarte.hidden = cartes.length > 0;
   if (cartes.length === 0) {
     annoncer(RIEN_ENTENDU);
     return;
   }
   for (const carte of cartes) {
     const article = element("article", undefined, "carte");
+    article.dataset.type = carte.etiquette;
+    article.append(element("h3", NOMS_DES_TYPES[carte.etiquette], "carte-etiquette"));
     article.append(element("p", carte.texte, "carte-texte"));
-    article.append(element("p", "Type : " + carte.etiquette.replace("_", " "), "carte-etiquette"));
     const reponses = element("div", undefined, "reponses");
     reponses.setAttribute("role", "group");
     reponses.setAttribute("aria-label", "Réponses possibles");
@@ -97,19 +127,20 @@ function afficherCartes(cartes) {
     zoneCartes.append(article);
   }
   annoncer(cartes.length === 1 ? "1 carte." : cartes.length + " cartes.");
+  allerA(zoneCartes.firstElementChild);
 }
 
 async function envoyer(url, options) {
-  annoncer("Analyse en cours…");
+  annoncer("Analyse en cours…", "attente");
   try {
     const reponse = await fetch(url, options);
     if (!reponse.ok) {
-      annoncer(await erreurLisible(reponse));
+      annoncerErreur(await erreurLisible(reponse));
       return;
     }
     afficherCartes(await reponse.json());
   } catch (_) {
-    annoncer("Le serveur ne répond pas.");
+    annoncerErreur("Le serveur ne répond pas. Vérifiez votre connexion, puis réessayez.");
   }
 }
 
@@ -118,6 +149,12 @@ function envoyerAudio(blob, nom) {
   donnees.append("fichier", blob, nom);
   return envoyer("/transcrire", { method: "POST", body: donnees });
 }
+
+boutonEcrire.addEventListener("click", () => {
+  formulaireTexte.hidden = !formulaireTexte.hidden;
+  boutonEcrire.setAttribute("aria-expanded", String(!formulaireTexte.hidden));
+  if (!formulaireTexte.hidden) champTexte.focus();
+});
 
 formulaireTexte.addEventListener("submit", (evenement) => {
   evenement.preventDefault();
@@ -138,7 +175,9 @@ champFichier.addEventListener("change", () => {
 
 // Enregistrement au micro : arrêt par un second appui, ou tout seul au bout de 2 minutes.
 let enregistreur = null;
+let demandeMicro = false; // vrai pendant que le navigateur demande l'accès au micro
 let minuteur = null;
+let chronometre = null;
 let arreterNiveau = () => {};
 
 // Une personne sourde ne peut pas entendre que son micro est coupé : on le lui montre.
@@ -184,22 +223,47 @@ function suivreNiveau(flux) {
   };
 }
 
+function afficherTemps(debut) {
+  const secondes = Math.floor((Date.now() - debut) / 1000);
+  texteTemps.textContent = Math.floor(secondes / 60) + ":" + String(secondes % 60).padStart(2, "0");
+}
+
+// Le bouton micro : bleu « Enregistrer » au repos, rouge « Arrêter » pendant l'enregistrement.
+function afficherMicro(enCours) {
+  clearInterval(chronometre);
+  boutonEnregistrer.classList.toggle("en-cours", enCours);
+  texteEnregistrer.textContent = enCours ? "Arrêter" : "Enregistrer";
+  texteTemps.hidden = !enCours;
+  if (!enCours) return;
+  const debut = Date.now();
+  afficherTemps(debut);
+  chronometre = setInterval(() => afficherTemps(debut), 250);
+}
+
 async function demarrer() {
+  if (demandeMicro) return; // double clic : un seul enregistrement
   if (!navigator.mediaDevices || !window.MediaRecorder) {
-    annoncer("Ce navigateur ne permet pas d'enregistrer. Envoyez un fichier audio.");
+    annoncerErreur("Ce navigateur ne permet pas d'enregistrer. Envoyez plutôt un fichier.");
     return;
   }
   let flux;
+  demandeMicro = true;
   try {
     flux = await navigator.mediaDevices.getUserMedia({ audio: true });
   } catch (_) {
-    annoncer("Micro refusé ou absent.");
+    annoncerErreur(
+      "Sayli n'a pas accès au micro. Autorisez-le dans le navigateur, ou envoyez un fichier.",
+    );
     return;
+  } finally {
+    demandeMicro = false;
   }
   const morceaux = [];
   enregistreur = new MediaRecorder(flux);
   enregistreur.addEventListener("dataavailable", (e) => morceaux.push(e.data));
   enregistreur.addEventListener("stop", () => {
+    clearTimeout(minuteur);
+    afficherMicro(false);
     arreterNiveau();
     flux.getTracks().forEach((piste) => piste.stop());
     const type = enregistreur.mimeType || "audio/webm";
@@ -208,8 +272,7 @@ async function demarrer() {
   });
   enregistreur.start();
   minuteur = setTimeout(arreter, DUREE_MAX_MS);
-  boutonEnregistrer.textContent = "Arrêter";
-  boutonEnregistrer.setAttribute("aria-pressed", "true");
+  afficherMicro(true);
   annoncer(ENREGISTREMENT);
   try {
     arreterNiveau = suivreNiveau(flux);
@@ -219,9 +282,6 @@ async function demarrer() {
 }
 
 function arreter() {
-  clearTimeout(minuteur);
-  boutonEnregistrer.textContent = "Enregistrer";
-  boutonEnregistrer.setAttribute("aria-pressed", "false");
   if (enregistreur && enregistreur.state !== "inactive") enregistreur.stop();
 }
 
@@ -265,7 +325,7 @@ async function garderCarte(carte, bouton) {
     body: JSON.stringify({ texte: carte.texte, etiquette: carte.etiquette }),
   });
   if (!reponse.ok) {
-    annoncer(await erreurLisible(reponse));
+    annoncerErreur(await erreurLisible(reponse));
     return;
   }
   bouton.disabled = true;

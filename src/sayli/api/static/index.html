@@ -3,44 +3,70 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Sayli</title>
+  <meta name="color-scheme" content="light dark">
+  <title>Sayli · de la voix aux réponses</title>
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
   <link rel="stylesheet" href="/static/style.css">
   <script src="/static/app.js" defer></script>
 </head>
 <body>
   <a class="evitement" href="#cartes">Aller aux cartes</a>
 
-  <header>
-    <h1>Sayli</h1>
-    <p>Ce qui est dit devient des cartes. Vous choisissez votre réponse.</p>
+  <header class="entete">
+    <img src="/static/logo.svg" alt="" width="72" height="72">
+    <div>
+      <h1>Sayli</h1>
+      <p>De la voix aux réponses, en un clic</p>
+    </div>
   </header>
 
   <main>
-    <section aria-labelledby="titre-ecouter">
-      <h2 id="titre-ecouter">Écouter</h2>
-      <div class="actions">
-        <button type="button" id="enregistrer" class="principal" aria-pressed="false">
-          Enregistrer
+    <section class="panneau" aria-labelledby="titre-ecouter">
+      <h2 id="titre-ecouter" class="cache-visuel">Écouter</h2>
+      <div class="ecoute">
+        <!-- Le nom du bouton change (Enregistrer, Arrêter) : pas d'aria-pressed en plus,
+             sinon le lecteur d'écran annoncerait deux états. -->
+        <button type="button" id="enregistrer" class="micro">
+          <svg class="icone-micro" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <rect x="8.5" y="2" width="7" height="12" rx="3.5" fill="currentColor"/>
+            <path d="M5 11a7 7 0 0 0 14 0M12 18v3.5M8.5 21.5h7" fill="none"
+                  stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          <svg class="icone-stop" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <rect x="4" y="4" width="16" height="16" rx="2" fill="currentColor"/>
+          </svg>
+          <span id="enregistrer-texte">Enregistrer</span>
         </button>
-        <input type="file" id="fichier" accept="audio/*" class="cache-visuel">
-        <label class="bouton" for="fichier">Envoyer un fichier audio</label>
-      </div>
-      <p class="aide">2 minutes ou 10 Mo au maximum. L'audio n'est jamais gardé.</p>
-      <!-- Pas de zone live ici : le niveau change sans arrêt. Seul #etat est annoncé. -->
-      <p id="niveau" class="niveau" hidden></p>
 
-      <form id="formulaire-texte">
-        <label for="texte">Ou écrivez une phrase</label>
+        <div class="suivi">
+          <!-- Ni le temps ni le niveau ne sont annoncés : ils changent sans arrêt.
+               Seul #etat est lu par le lecteur d'écran. -->
+          <p id="temps" class="temps" role="timer" aria-label="Temps écoulé" hidden></p>
+          <p id="etat" class="etat" role="status">Prêt à écouter.</p>
+          <p id="niveau" class="niveau" hidden></p>
+        </div>
+
+        <div class="choix-fichier">
+          <input type="file" id="fichier" accept="audio/*" class="cache-visuel">
+          <label class="bouton" for="fichier">Envoyer un fichier</label>
+        </div>
+        <button type="button" id="ecrire" class="choix-phrase"
+                aria-expanded="false" aria-controls="formulaire-texte">Écrire une phrase</button>
+      </div>
+
+      <form id="formulaire-texte" hidden>
+        <label for="texte">Votre phrase</label>
         <div class="actions">
           <input type="text" id="texte" maxlength="5000" autocomplete="off">
-          <button type="submit">Analyser</button>
+          <button type="submit" class="principal">Analyser</button>
         </div>
       </form>
+      <p class="aide limites">Audio : 2 minutes ou 10 Mo au maximum.</p>
     </section>
 
     <section aria-labelledby="titre-cartes">
       <h2 id="titre-cartes">Cartes</h2>
-      <p id="etat" role="status"></p>
+      <p id="aucune-carte" class="aide">Vos cartes apparaîtront ici.</p>
       <div id="cartes" aria-live="polite" tabindex="-1"></div>
     </section>
 
@@ -50,14 +76,29 @@
       <ul id="gardees"></ul>
       <button type="button" id="tout-effacer">Tout effacer</button>
     </section>
+
+    <section aria-labelledby="titre-aide">
+      <h2 id="titre-aide">Comment ça marche</h2>
+      <ol class="etapes">
+        <li><strong>Parler</strong> Appuyez sur le micro et laissez la personne parler.</li>
+        <li><strong>Lire les cartes</strong> Chaque phrase devient une carte, avec son type.</li>
+        <li><strong>Choisir une réponse</strong> Elle s'affiche en très grand : montrez-la.</li>
+      </ol>
+    </section>
   </main>
+
+  <footer>
+    <p>L'audio n'est jamais gardé.</p>
+  </footer>
 
   <dialog id="reponse" aria-labelledby="reponse-texte">
     <p id="reponse-texte" class="reponse-geante"></p>
     <form id="formulaire-autre" hidden>
-      <label for="autre">Votre réponse</label>
-      <input type="text" id="autre" maxlength="200" autocomplete="off">
-      <button type="submit">Afficher</button>
+      <label id="autre-titre" for="autre">Votre réponse</label>
+      <div class="actions">
+        <input type="text" id="autre" maxlength="200" autocomplete="off">
+        <button type="submit">Afficher</button>
+      </div>
     </form>
     <button type="button" id="fermer">Fermer</button>
   </dialog>

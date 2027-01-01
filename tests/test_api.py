@@ -131,7 +131,18 @@ def test_page_servie_sur_la_racine():
     assert "frame-ancestors 'none'" in reponse.headers["content-security-policy"]
 
 
-@pytest.mark.parametrize("fichier", ["app.js", "style.css"])
+@pytest.mark.parametrize(
+    "fichier",
+    [
+        "app.js",
+        "style.css",
+        "logo.svg",
+        "favicon.svg",
+        "fonts/AtkinsonHyperlegible-Regular.woff2",
+        "fonts/AtkinsonHyperlegible-Bold.woff2",
+        "fonts/OFL.txt",
+    ],
+)
 def test_fichiers_de_la_page_servis(fichier):
     assert client().get(f"/static/{fichier}").status_code == 200
 

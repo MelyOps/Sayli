@@ -1,118 +1,328 @@
-/* Fort contraste (texte presque noir sur blanc, plus de 15:1), gros caractères,
-   focus très visible pour la navigation au clavier. */
+/* Identité de Sayli : fond doux, texte très foncé, un bleu principal, une couleur par type.
+   Les contrastes sont vérifiés par tests/test_contrastes.py : 4,5:1 au moins pour les textes.
+   1rem = 20 px (125 % de la taille réglée dans le navigateur). */
+
+/* Police hébergée ici (licence SIL OFL, voir fonts/OFL.txt) : rien ne vient d'Internet. */
+@font-face {
+  font-family: "Atkinson Hyperlegible";
+  src: url("fonts/AtkinsonHyperlegible-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Atkinson Hyperlegible";
+  src: url("fonts/AtkinsonHyperlegible-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+
 :root {
-  --fond: #ffffff;
-  --texte: #111111;
-  --accent: #0b3d91;
-  --accent-texte: #ffffff;
-  --focus: #ffbf00;
+  color-scheme: light dark;
   font-size: 125%;
+
+  --fond: #f3f7fc;
+  --surface: #ffffff;
+  --texte: #14202e;
+  --texte-doux: #46566b;
+  --bordure: #66768b;
+  --bleu: #1d4fa3;
+  --sur-bleu: #ffffff;
+  --erreur: #b42318;
+  --focus: #ffbf00;
+
+  --question: #1d4fa3;
+  --consigne: #9a3f00;
+  --info: #17633a;
+  --hors-categorie: #663c94;
+
+  /* Les mêmes en clair et en sombre. */
+  --enregistrement: #b42318;
+  --sur-enregistrement: #ffffff;
+  --reponse-fond: #0b1f3f;
+  --reponse-texte: #ffffff;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fond: #0f1722;
+    --surface: #1a2533;
+    --texte: #f1f5fa;
+    --texte-doux: #b8c4d3;
+    --bordure: #8797ab;
+    --bleu: #8fbbff;
+    --sur-bleu: #0b1a30;
+    --erreur: #ffb4ab;
+
+    --question: #8fbbff;
+    --consigne: #ffb27a;
+    --info: #86d9a5;
+    --hors-categorie: #d0b6f7;
+  }
 }
 
 * { box-sizing: border-box; }
 
+[hidden] { display: none !important; }
+
 body {
   margin: 0 auto;
-  max-width: 60rem;
+  max-width: 52rem;
   padding: 1rem;
   background: var(--fond);
   color: var(--texte);
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-family: "Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   line-height: 1.5;
+  overflow-wrap: break-word;
 }
 
-h1 { font-size: 2rem; margin: 0; }
-h2 { font-size: 1.5rem; }
+h1 { font-size: 2rem; line-height: 1.1; margin: 0; }
+h2 { font-size: 1.5rem; line-height: 1.25; margin: 2rem 0 0.75rem; }
 
-.aide { font-size: 1rem; }
+.entete { display: flex; align-items: center; gap: 0.8rem; margin-bottom: 1.25rem; }
+.entete img { flex: none; width: 3.6rem; height: 3.6rem; }
+.entete p { margin: 0.2rem 0 0; color: var(--texte-doux); }
 
-.niveau { font-weight: 700; margin: 0.5rem 0; }
+.aide { color: var(--texte-doux); margin: 0.5rem 0; }
 
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  align-items: center;
-}
+/* --- Boutons et champs : au moins 60 px de haut --- */
 
 button, .bouton, input[type="text"] {
   font: inherit;
-  font-size: 1.25rem;
   min-height: 3rem;
-  padding: 0.5rem 1rem;
-  border: 3px solid var(--texte);
-  border-radius: 0.5rem;
-  background: var(--fond);
+  padding: 0.6rem 1.2rem;
+  border: 2px solid var(--bordure);
+  border-radius: 0.8rem;
+  background: var(--surface);
   color: var(--texte);
 }
 
-button, .bouton { cursor: pointer; }
+button, .bouton { cursor: pointer; font-weight: 700; }
 
-input[type="text"] { flex: 1 1 15rem; }
+.bouton { display: inline-flex; align-items: center; justify-content: center; }
 
-.principal, button[aria-pressed="true"] {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-texte);
-}
+button:hover, .bouton:hover { border-color: var(--bleu); }
 
+button:disabled { cursor: default; color: var(--texte-doux); border-style: dashed; }
+
+input[type="text"] { flex: 1 1 12rem; min-width: 0; }
+
+.principal { background: var(--bleu); border-color: var(--bleu); color: var(--sur-bleu); }
+
+.actions { display: flex; flex-wrap: wrap; gap: 0.8rem; align-items: center; }
+
+/* Double contour, jaune et foncé (ou clair) : visible sur tous les fonds. */
 :focus-visible, .cache-visuel:focus-visible + .bouton {
   outline: 0.25rem solid var(--focus);
   outline-offset: 0.2rem;
-  box-shadow: 0 0 0 0.5rem var(--texte);
+  box-shadow: 0 0 0 0.55rem var(--texte);
 }
 
 .cache-visuel {
   position: absolute;
   width: 1px;
   height: 1px;
+  margin: 0;
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
 }
 
 .evitement { position: absolute; left: -100rem; }
-.evitement:focus { left: 1rem; top: 1rem; background: var(--fond); padding: 0.5rem; }
-
-.carte {
-  border: 3px solid var(--texte);
-  border-radius: 0.75rem;
-  padding: 1rem;
-  margin-bottom: 1rem;
+.evitement:focus {
+  left: 1rem;
+  top: 1rem;
+  z-index: 1;
+  padding: 0.8rem;
+  background: var(--surface);
+  color: var(--texte);
 }
 
-.carte-texte {
-  font-size: 2rem;
+/* --- Zone d'écoute --- */
+
+.panneau {
+  padding: 1.5rem 1rem 1rem;
+  border-radius: 1.2rem;
+  background: var(--surface);
+}
+
+.ecoute {
+  display: grid;
+  grid-template: "micro" "suivi" "fichier" "phrase" / minmax(0, 1fr);
+  gap: 0.8rem;
+  align-items: center;
+  justify-items: center;
+}
+
+.micro { grid-area: micro; }
+.suivi { grid-area: suivi; width: 100%; text-align: center; }
+.choix-fichier { grid-area: fichier; position: relative; width: 100%; }
+.choix-fichier .bouton { width: 100%; }
+.choix-phrase { grid-area: phrase; width: 100%; }
+
+@media (min-width: 46rem) {
+  .ecoute {
+    grid-template:
+      "fichier micro phrase"
+      "suivi suivi suivi" / minmax(0, 1fr) auto minmax(0, 1fr);
+    column-gap: 1.5rem;
+  }
+}
+
+.micro {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  width: 9.5rem;
+  height: 9.5rem;
+  padding: 0.5rem;
+  border: 4px solid var(--bleu);
+  border-radius: 50%;
+  background: var(--bleu);
+  color: var(--sur-bleu);
+}
+.micro svg { width: 3.6rem; height: 3.6rem; }
+.micro .icone-stop { display: none; }
+
+.micro.en-cours {
+  border-color: var(--sur-enregistrement);
+  background: var(--enregistrement);
+  color: var(--sur-enregistrement);
+}
+.micro.en-cours .icone-micro { display: none; }
+.micro.en-cours .icone-stop { display: block; }
+
+.temps {
+  margin: 0;
+  font-size: 1.8rem;
   font-weight: 700;
-  margin: 0 0 0.25rem;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+.temps::before {
+  content: "";
+  display: inline-block;
+  width: 0.8rem;
+  height: 0.8rem;
+  margin-right: 0.5rem;
+  border-radius: 50%;
+  background: var(--erreur);
+}
+
+.etat { margin: 0.3rem 0; font-size: 1.2rem; font-weight: 700; min-height: 1.5em; }
+.etat[data-genre="erreur"] {
+  padding: 0.6rem 0.8rem;
+  border: 3px solid var(--erreur);
+  border-radius: 0.8rem;
+  color: var(--erreur);
+}
+.etat[data-genre="attente"]::before {
+  content: "";
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  margin-right: 0.5rem;
+  border: 4px solid var(--bleu);
+  border-right-color: transparent;
+  border-radius: 50%;
+  vertical-align: -0.12em;
+  animation: tourner 1s linear infinite;
+}
+@keyframes tourner { to { transform: rotate(1turn); } }
+
+.niveau { margin: 0; }
+
+#formulaire-texte { margin-top: 1rem; }
+.limites { text-align: center; margin-top: 1rem; }
+
+/* --- Cartes : une couleur ET une bordure par type --- */
+
+.carte {
+  --couleur: var(--texte);
+  margin-bottom: 1.25rem;
+  padding: 1rem;
+  border: 6px solid var(--couleur);
+  border-radius: 1rem;
+  background: var(--surface);
+  scroll-margin-top: 1rem;
+}
+.carte[data-type="question"] { --couleur: var(--question); border-style: solid; }
+.carte[data-type="consigne"] { --couleur: var(--consigne); border-style: double; }
+.carte[data-type="info"] { --couleur: var(--info); border-style: dashed; }
+.carte[data-type="hors_categorie"] { --couleur: var(--hors-categorie); border-style: dotted; }
+
+.carte-etiquette { margin: 0; color: var(--couleur); font-size: 1.2rem; font-weight: 700; }
+
+.carte-texte {
+  margin: 0.2rem 0 1rem;
+  font-size: 1.8rem;
+  font-weight: 700;
+  line-height: 1.3;
   overflow-wrap: anywhere;
 }
 
-.carte-etiquette { font-size: 1rem; margin: 0 0 0.75rem; }
+.reponses { display: flex; flex-wrap: wrap; gap: 0.8rem; }
 
-.reponses { display: flex; flex-wrap: wrap; gap: 0.75rem; }
-
-.garder { margin-top: 0.75rem; font-size: 1rem; }
+.garder { margin-top: 1rem; }
 
 #gardees { padding-left: 0; list-style: none; }
-#gardees li { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; margin-bottom: 0.5rem; }
+#gardees li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+  align-items: center;
+  margin-bottom: 0.8rem;
+}
+#gardees span { min-width: 0; overflow-wrap: anywhere; }
+
+/* --- Comment ça marche, pied de page --- */
+
+.etapes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: etape;
+}
+.etapes li {
+  padding: 1rem;
+  border-radius: 1rem;
+  background: var(--surface);
+  counter-increment: etape;
+}
+.etapes strong { display: block; }
+.etapes strong::before { content: counter(etape) ". "; color: var(--bleu); }
+
+footer { margin-top: 2rem; text-align: center; font-weight: 700; }
+
+/* --- Réponse choisie : plein écran, à montrer à la personne en face --- */
 
 dialog {
-  width: min(95vw, 60rem);
-  border: 4px solid var(--texte);
-  border-radius: 1rem;
-  padding: 2rem;
-  color: var(--texte);
-  background: var(--fond);
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  padding: 1.5rem;
+  border: 0;
+  background: var(--reponse-fond);
+  color: var(--reponse-texte);
 }
-
-dialog::backdrop { background: rgb(0 0 0 / 70%); }
+dialog[open] { display: flex; flex-direction: column; gap: 1.5rem; align-items: center; }
+dialog > :first-child { margin-top: auto; }
+dialog > :last-child { margin-bottom: auto; }
+dialog form { width: 100%; max-width: 40rem; }
+dialog :focus-visible { box-shadow: none; }
 
 .reponse-geante {
-  font-size: clamp(3rem, 12vw, 7rem);
-  font-weight: 800;
+  max-width: 100%;
+  margin: 0;
+  font-size: clamp(2.5rem, 13vw, 8rem);
+  font-weight: 700;
   line-height: 1.1;
-  margin: 0 0 2rem;
+  text-align: center;
   overflow-wrap: anywhere;
 }
 

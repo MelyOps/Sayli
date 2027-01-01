@@ -765,6 +765,21 @@ Décisions du 8 décembre 2026.
     estimés par Whisper, et ce calcul ajoute du travail : la vitesse est à remesurer en ligne.
     Une info et une question dites à la suite sans point restent sur la même carte (jusqu'à
     20 mots).
+- **Design professionnel (1er janvier 2027).** Exception au gel du jour 6, décidée à deux,
+  avant l'audit T50 et l'ouverture des jeux scellés. Seule la page change : ni le modèle, ni
+  l'API, ni les règles de boutons.
+  - *Police.* Atkinson Hyperlegible (Braille Institute), dessinée pour être lisible. Licence
+    SIL OFL 1.1, gardée dans `static/fonts/OFL.txt`. Elle est servie par Sayli : rien n'est
+    chargé depuis Internet. Repli sur la police du système.
+  - *Palette.* Un bleu principal, et une couleur ET une bordure par type : question bleue et
+    pleine, consigne orange et double, info verte à tirets, hors catégorie violette à points.
+    Le type est aussi écrit : la couleur n'est jamais seule à le dire.
+  - *Contrastes.* Textes : au moins 6,6:1 en clair comme en sombre (minimum visé : 4,5:1).
+    Contours des boutons : au moins 4,3:1 (minimum visé : 3:1). `tests/test_contrastes.py`
+    les recalcule à chaque fois.
+  - *Micro.* Le nom du bouton change (Enregistrer, Arrêter), sans `aria-pressed` en plus :
+    un seul état est annoncé. Le temps écoulé est affiché mais pas lu.
+  - *Limite.* axe ne voit qu'une partie des problèmes : l'audit T50 reste à faire.
 
 ## Documentation
 
