@@ -44,6 +44,7 @@ const boutonEnregistrer = trouver("enregistrer");
 const texteEnregistrer = trouver("enregistrer-texte");
 const ecoute = trouver("ecoute");
 const texteTemps = trouver("temps");
+const boutonRepeter = trouver("repeter");
 const boutonEcrire = trouver("ecrire");
 const formulaireEcrire = trouver("formulaire-ecrire");
 const champMessage = trouver("message");
@@ -89,7 +90,8 @@ let taille = lire("taille", TAILLE_DE_DEPART);
 
 // --- Petits outils ---
 
-// genre : "attente" (petit rond qui tourne), "erreur" (encadré), ou rien.
+// genre : "attente" (petit rond qui tourne), "erreur" (encadré), ou rien. "discret" : le
+// message est lu par le lecteur d'écran, mais pas affiché, car la page le montre déjà.
 function annoncer(message, genre = "") {
   etat.dataset.genre = genre;
   etat.textContent = message;
@@ -211,11 +213,26 @@ function dire(texte, suivi) {
 
 let derniereReponse = "";
 
-function repondre(texte) {
+// carte : celle à laquelle je réponds. Elle devient courte et ma bulle se place juste dessous.
+// Sans carte, ou si elle a déjà sa réponse, la bulle va à la fin du fil.
+function repondre(texte, carte = null) {
   derniereReponse = texte;
   const bulle = element("div", undefined, "bulle");
   bulle.append(element("p", texte, "bulle-texte"));
-  ajouterAuFil(bulle);
+  if (carte && !carte.classList.contains("repondue")) {
+    const avaitLeFocus = carte.contains(document.activeElement);
+    compacter(carte);
+    carte.after(bulle);
+    if (avaitLeFocus) {
+      // Le bouton touché n'existe plus : au clavier, on continue depuis la bulle.
+      bulle.tabIndex = -1;
+      bulle.focus({ preventScroll: true });
+    }
+    if (suivreLeBas) descendre();
+    else bulle.scrollIntoView({ block: "nearest" });
+  } else {
+    ajouterAuFil(bulle);
+  }
   dire(texte, (reussi) => {
     let mention = bulle.querySelector(".bulle-mention");
     if (!mention) {
@@ -226,7 +243,10 @@ function repondre(texte) {
   });
 }
 
-function ouvrirEcrire(ouvert) {
+let carteAutre = null; // la carte dont on a touché « Autre… » : mon message y répondra
+
+function ouvrirEcrire(ouvert, carte = null) {
+  carteAutre = carte;
   formulaireEcrire.hidden = !ouvert;
   boutonEcrire.setAttribute("aria-expanded", String(ouvert));
   if (ouvert) champMessage.focus();
@@ -238,8 +258,14 @@ formulaireEcrire.addEventListener("submit", (evenement) => {
   const texte = champMessage.value.trim();
   if (!texte) return;
   champMessage.value = "";
-  repondre(texte);
+  repondre(texte, carteAutre);
+  carteAutre = null;
 });
+
+// Un seul « Vous pouvez répéter ? » : il répond à la dernière carte, au « tu » ou au « vous ».
+boutonRepeter.addEventListener("click", () =>
+  repondre(boutonRepeter.textContent, [...filCartes.querySelectorAll(".carte")].at(-1)),
+);
 
 // --- Les cartes ---
 
@@ -264,7 +290,107 @@ function telechargerCalendrier(texte, rendezVous) {
   lien.download = "rendez-vous.ics";
   lien.click();
   setTimeout(() => URL.revokeObjectURL(lien.href), 60 * 1000);
-  annoncer("Fichier calendrier prêt. Ouvrez-le pour l'ajouter.");
+  annoncer("Fichier téléchargé : ouvrez-le pour l'ajouter.");
+}
+
+// « Tu peux répéter ? » ou « Vous pouvez répéter ? » : dans la barre du bas, pas sur la carte.
+const estRepeter = (libelle) => /^(Vous pouvez|Tu peux) répéter \?$/.test(libelle);
+
+// Les 3 réponses à montrer d'abord. L'API donne déjà le bon ordre, sauf pour les infos.
+const REPONSES_MONTREES = 3;
+const PREFEREES_POUR_UNE_INFO = [
+  "Oui", "Non", // présentes seulement si le modèle pensait à une question (T67)
+  "D'accord", "Ok", "Merci de me prévenir",
+  "Je m'en occupe", // présente seulement si le modèle pensait à une consigne (T67)
+  "Je vois", "Ah bon ?", "Sérieux ?",
+];
+
+function trierReponses(carte) {
+  const reponses = carte.boutons.filter((libelle) => !estRepeter(libelle));
+  if (carte.type_affiche !== "info" && carte.type_affiche !== "hors_categorie") return reponses;
+  const rang = (libelle) => {
+    const place = PREFEREES_POUR_UNE_INFO.indexOf(libelle);
+    return place === -1 ? PREFEREES_POUR_UNE_INFO.length : place;
+  };
+  return reponses.sort((a, b) => rang(a) - rang(b));
+}
+
+function creerReponses(carte, article) {
+  const puce = (libelle) =>
+    bouton(
+      libelle,
+      () => (libelle === "Autre…" ? ouvrirEcrire(true, article) : repondre(libelle, article)),
+      "puce",
+    );
+  const groupe = element("div", undefined, "reponses");
+  groupe.setAttribute("role", "group");
+  groupe.setAttribute("aria-label", "Réponses possibles");
+  const reponses = trierReponses(carte);
+  // « Autre… » est toujours derrière « Plus… ».
+  const montrees = reponses.filter((r) => r !== "Autre…").slice(0, REPONSES_MONTREES);
+  const autres = reponses.filter((r) => !montrees.includes(r)).map(puce);
+  for (const b of autres) b.hidden = true;
+  const plus = bouton(
+    "Plus…",
+    () => {
+      const ouvrir = autres[0].hidden;
+      for (const b of autres) b.hidden = !ouvrir;
+      plus.textContent = ouvrir ? "Moins" : "Plus…";
+      plus.setAttribute("aria-expanded", String(ouvrir));
+    },
+    "puce puce-plus",
+  );
+  plus.setAttribute("aria-expanded", "false");
+  groupe.append(...montrees.map(puce), ...(autres.length > 0 ? [plus, ...autres] : []));
+  return groupe;
+}
+
+// Une action sur la carte (calendrier, liste) : discrète, avec une icône. Pas une réponse.
+function action(texte, icone, agir) {
+  const noeud = bouton(
+    texte,
+    () => {
+      if (noeud.getAttribute("aria-disabled") !== "true") agir(noeud);
+    },
+    "action",
+  );
+  noeud.prepend(trouver("icone-" + icone).content.cloneNode(true));
+  return noeud;
+}
+
+// aria-disabled et pas disabled : au clavier, le focus reste sur le bouton.
+function terminerAction(noeud, texte) {
+  noeud.textContent = texte;
+  noeud.setAttribute("aria-disabled", "true");
+}
+
+function creerActions(carte) {
+  const actions = element("div", undefined, "actions-carte");
+  const rendezVous = trouverRendezVous(carte.texte);
+  if (rendezVous) {
+    actions.append(
+      action("Ajouter au calendrier", "calendrier", (b) => {
+        telechargerCalendrier(carte.texte, rendezVous);
+        terminerAction(b, "Ajouté ✓");
+      }),
+      // La date comprise est écrite : la personne peut voir une erreur avant d'ajouter.
+      element("p", direRendezVous(rendezVous), "date-comprise"),
+    );
+    const avertissement = avertirMauvaisJour(rendezVous);
+    if (avertissement) actions.append(element("p", avertissement, "avertissement"));
+  }
+  if (carte.type_affiche === "consigne") {
+    actions.append(
+      action("Ajouter à ma liste", "liste", (b) => {
+        ajouterAFaire(carte.texte);
+        terminerAction(b, "Ajouté ✓");
+      }),
+    );
+  }
+  if (garderActif && carte.type_affiche !== "ecrit") {
+    actions.append(action("Garder cette carte", "garder", (b) => garderCarte(carte, b)));
+  }
+  return actions;
 }
 
 function creerCarte(carte) {
@@ -272,49 +398,21 @@ function creerCarte(carte) {
   article.dataset.type = carte.type_affiche;
   article.append(element("h3", NOMS_DES_TYPES[carte.type_affiche], "carte-etiquette"));
   if (carte.type_affiche === "question") {
-    article.classList.add("sans-reponse"); // le halo, jusqu'à ce qu'on réponde
     article.append(element("p", "On vous pose une question", "bandeau"));
   }
   article.append(texteSurligne(carte.texte));
-
-  if (carte.boutons.length > 0) {
-    const reponses = element("div", undefined, "reponses");
-    reponses.setAttribute("role", "group");
-    reponses.setAttribute("aria-label", "Réponses possibles");
-    for (const libelle of carte.boutons) {
-      reponses.append(
-        bouton(libelle, () => {
-          article.classList.remove("sans-reponse");
-          if (libelle === "Autre…") ouvrirEcrire(true);
-          else repondre(libelle);
-        }),
-      );
-    }
-    article.append(reponses);
-  }
-
-  const outils = element("div", undefined, "outils");
-  const rendezVous = trouverRendezVous(carte.texte);
-  if (rendezVous) {
-    outils.append(
-      bouton("Ajouter au calendrier", () => telechargerCalendrier(carte.texte, rendezVous)),
-      // La date comprise est écrite : la personne peut voir une erreur avant d'ajouter.
-      element("p", "Date comprise : " + direRendezVous(rendezVous), "aide"),
-    );
-  }
-  if (carte.type_affiche === "consigne") {
-    outils.append(
-      bouton("Ajouter à ma liste", (b) => {
-        ajouterAFaire(carte.texte);
-        b.textContent = "Dans ma liste ✓";
-      }),
-    );
-  }
-  if (garderActif && carte.type_affiche !== "ecrit") {
-    outils.append(bouton("Garder cette carte", (b) => garderCarte(carte, b)));
-  }
-  if (outils.childElementCount > 0) article.append(outils);
+  if (carte.boutons.length > 0) article.append(creerReponses(carte, article));
+  const actions = creerActions(carte);
+  if (actions.childElementCount > 0) article.append(actions);
   return article;
+}
+
+// Une carte qui a sa réponse devient courte : son étiquette et son texte seulement.
+function compacter(article) {
+  article.classList.add("repondue");
+  for (const reste of article.querySelectorAll(".bandeau, .reponses, .actions-carte")) {
+    reste.remove();
+  }
 }
 
 function signalerQuestion() {
@@ -330,7 +428,9 @@ function afficherCartes(cartes) {
     return;
   }
   ajouterAuFil(...cartes.map(creerCarte));
-  annoncer(cartes.length === 1 ? "1 carte." : cartes.length + " cartes.");
+  boutonRepeter.textContent =
+    cartes.at(-1).boutons.find(estRepeter) || "Vous pouvez répéter ?";
+  annoncer(cartes.length === 1 ? "1 carte." : cartes.length + " cartes.", "discret");
   if (cartes.some((carte) => carte.type_affiche === "question")) signalerQuestion();
 }
 
@@ -549,8 +649,19 @@ function ajouterAFaire(texte) {
     memoriser("afaire", aFaire);
     afficherAFaire();
   }
-  annoncer("Ajouté à votre liste « À faire ».");
+  annoncer("Ajouté à votre liste « À faire ».", "discret");
 }
+
+// La barre de défilement est cachée : à la souris, la molette fait défiler les phrases.
+trouver("puces").addEventListener(
+  "wheel",
+  (evenement) => {
+    if (evenement.deltaX !== 0) return; // déjà un défilement de côté
+    evenement.currentTarget.scrollLeft += evenement.deltaY;
+    evenement.preventDefault();
+  },
+  { passive: false },
+);
 
 trouver("ouvrir-afaire").addEventListener("click", () => panneauAFaire.showModal());
 
@@ -559,7 +670,7 @@ trouver("ouvrir-afaire").addEventListener("click", () => panneauAFaire.showModal
 function afficherPhrases() {
   trouver("puces").replaceChildren(
     ...phrases.slice(0, 3).map((phrase) => bouton(phrase, () => repondre(phrase), "puce")),
-    bouton("Mes phrases…", () => panneauPhrases.showModal(), "puce puce-tout"),
+    bouton("Mes phrases…", () => panneauPhrases.showModal(), "puce puce-forte"),
   );
   trouver("liste-phrases").replaceChildren(
     ...phrases.map((phrase) => {
@@ -712,9 +823,8 @@ async function garderCarte(carte, boutonGarder) {
     annoncerErreur(await erreurLisible(reponse));
     return;
   }
-  boutonGarder.disabled = true;
-  boutonGarder.textContent = "Gardée";
-  annoncer("Carte gardée.");
+  terminerAction(boutonGarder, "Gardée ✓");
+  annoncer("Carte gardée.", "discret");
   await chargerGardees();
 }
 

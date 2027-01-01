@@ -10,16 +10,18 @@ const MOIS = [
 ];
 
 const _JOUR = "(?:" + JOURS.join("|") + ")";
+// « mardi 14 janvier », « mardi, le 14 janvier » : le jour de la semaine, puis la date.
+const _JOUR_PUIS = `${_JOUR},?\\s+(?:le\\s+)?`;
 const _MOIS = "(?:" + MOIS.join("|") + "|fevrier|aout|decembre)";
 // Un nombre suivi de « h », « : » ou « / » est une heure ou une autre date, pas un jour du mois.
 const _PAS_UNE_HEURE = "(?!\\s?(?:h|:|/|\\d))";
 
 // L'ordre compte : la forme la plus précise d'abord.
 const _FORMES = [
-  ["date", `(?:${_JOUR}\\s+)?(?:1er|\\d{1,2})\\s+${_MOIS}(?:\\s+\\d{4})?`],
+  ["date", `(?:${_JOUR_PUIS})?(?:1er|\\d{1,2})\\s+${_MOIS}(?:\\s+\\d{4})?`],
   // Mois sur deux chiffres : « 1/2 comprimé » n'est pas une date.
-  ["date", "\\d{1,2}/(?:0[1-9]|1[0-2])(?:/\\d{4})?"],
-  ["date", `${_JOUR}\\s+(?:1er|\\d{1,2})${_PAS_UNE_HEURE}`],
+  ["date", `(?:${_JOUR_PUIS})?\\d{1,2}/(?:0[1-9]|1[0-2])(?:/\\d{4})?`],
+  ["date", `${_JOUR_PUIS}(?:1er|\\d{1,2})${_PAS_UNE_HEURE}`],
   ["date", `${_JOUR}(?:\\s+derni(?:er|ère))?`],
   ["date", "après-demain|demain|aujourd['’]hui"],
   [
@@ -79,7 +81,7 @@ function comprendreDate(texte, maintenant = new Date()) {
   if (mots === "après-demain") return dansNJours(2);
   if (/derni(er|ère)$/.test(mots)) return null; // déjà passé
 
-  const chiffres = mots.match(/^(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?$/);
+  const chiffres = mots.match(/(?:^|\s)(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?$/);
   if (chiffres) {
     const [jour, mois] = [Number(chiffres[1]), Number(chiffres[2]) - 1];
     if (chiffres[3]) return _dateValide(Number(chiffres[3]), mois, jour);
@@ -124,22 +126,36 @@ function comprendreHeure(texte) {
 function trouverRendezVous(texte, maintenant = new Date()) {
   const infos = trouverInfos(texte);
   let date = null;
+  let jourEcrit = -1;
   for (const info of infos) {
-    if (info.genre === "date") date = date || comprendreDate(info.texte, maintenant);
+    if (info.genre !== "date" || date) continue;
+    date = comprendreDate(info.texte, maintenant);
+    jourEcrit = JOURS.findIndex((nom) => info.texte.toLowerCase().startsWith(nom));
   }
   if (!date) return null;
+  // « mardi 14 janvier » alors que le 14 est un jeudi : on garde la date, mais on prévient.
+  const mauvaisJour = jourEcrit >= 0 && jourEcrit !== date.getDay();
   const heure = infos.find((i) => i.genre === "heure" && !_DUREE.test(texte.slice(0, i.debut)));
   const comprise = heure ? comprendreHeure(heure.texte) : null;
   if (comprise) date.setHours(comprise.heures, comprise.minutes);
-  return { date, avecHeure: Boolean(comprise) };
+  return { date, avecHeure: Boolean(comprise), mauvaisJour };
+}
+
+function _ecrireDate(date, options) {
+  const texte = date.toLocaleDateString("fr-FR", { ...options, month: "long", year: "numeric" });
+  return date.getDate() === 1 ? texte.replace(/(^|\s)1\s/, "$11er ") : texte;
 }
 
 function direRendezVous({ date, avecHeure }) {
-  const jour = date.toLocaleDateString("fr-FR", {
-    weekday: "long", day: "numeric", month: "long", year: "numeric",
-  });
+  const jour = _ecrireDate(date, { weekday: "long", day: "numeric" });
   if (!avecHeure) return jour;
   return jour + " à " + date.getHours() + " h " + String(date.getMinutes()).padStart(2, "0");
+}
+
+// Le jour écrit ne correspond pas à la date : la personne doit vérifier. Sinon : null.
+function avertirMauvaisJour({ date, mauvaisJour }) {
+  if (!mauvaisJour) return null;
+  return `Attention : le ${_ecrireDate(date, { day: "numeric" })} est un ${JOURS[date.getDay()]}.`;
 }
 
 // --- Fichier calendrier (.ics, norme RFC 5545) ---

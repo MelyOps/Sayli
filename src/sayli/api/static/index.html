@@ -52,10 +52,13 @@
 
   <section class="barre" aria-label="Répondre">
     <button type="button" id="descendre" class="descendre" hidden>↓ Voir la suite</button>
-    <p id="etat" class="etat" role="status">Prêt à écouter.</p>
+    <p id="etat" class="etat" role="status" data-genre="discret">Prêt à écouter.</p>
     <p id="niveau" class="niveau" hidden></p>
 
-    <div id="puces" class="puces" role="group" aria-label="Mes phrases prêtes"></div>
+    <div class="raccourcis">
+      <button type="button" id="repeter" class="puce puce-forte">Vous pouvez répéter ?</button>
+      <div id="puces" class="puces" role="group" aria-label="Mes phrases prêtes"></div>
+    </div>
 
     <form id="formulaire-ecrire" hidden>
       <label for="message">Votre message</label>
@@ -96,6 +99,26 @@
       </button>
     </div>
   </section>
+
+  <!-- Les icônes des actions d'une carte, recopiées par app.js. -->
+  <template id="icone-calendrier">
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path d="M4 6h16v14H4zM4 10.5h16M8.5 3v5M15.5 3v5" fill="none" stroke="currentColor"
+            stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </template>
+  <template id="icone-liste">
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path d="M3.5 6.5l1.5 1.5 3-3M3.5 16.5L5 18l3-3M12 7h8.5M12 17h8.5" fill="none"
+            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </template>
+  <template id="icone-garder">
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path d="M6.5 3.5h11v17L12 16.5l-5.5 4z" fill="none" stroke="currentColor"
+            stroke-width="2" stroke-linejoin="round"/>
+    </svg>
+  </template>
 
   <dialog id="panneau-phrases" class="panneau" aria-labelledby="titre-phrases">
     <div class="panneau-tete">

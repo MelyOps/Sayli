@@ -76,7 +76,7 @@
 
 /* Un élément du fil atteint au clavier n'est jamais caché sous les barres. Pas de
    scroll-padding sur la page : rendre le focus à l'en-tête la ferait remonter. */
-main button { scroll-margin: 5rem 0 calc(var(--hauteur-barre, 14rem) + 1rem); }
+main button, .bulle { scroll-margin: 5rem 0 calc(var(--hauteur-barre, 14rem) + 1rem); }
 
 body {
   display: flex;
@@ -84,7 +84,7 @@ body {
   min-height: 100vh;
   min-height: 100dvh;
   margin: 0 auto;
-  max-width: 44rem;
+  max-width: 640px;
   background: var(--fond);
   color: var(--texte);
   font-family: "Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -213,7 +213,7 @@ input[type="text"] { flex: 1 1 9rem; min-width: 0; }
 
 /* --- Le fil de la conversation --- */
 
-main { flex: 1; padding: 1rem 0.8rem; }
+main { flex: 1; padding: 0.8rem 0.6rem; }
 
 .accueil { display: grid; gap: 0.8rem; }
 .etapes { display: grid; gap: 0.6rem; margin: 0; padding: 0; list-style: none; counter-reset: etape; }
@@ -226,7 +226,7 @@ main { flex: 1; padding: 1rem 0.8rem; }
 .etapes strong { display: block; }
 .etapes strong::before { content: counter(etape) ". "; color: var(--bleu); }
 
-.fil { display: flex; flex-direction: column; gap: 1rem; }
+.fil { display: flex; flex-direction: column; gap: 0.6rem; }
 .fil:focus { outline: none; }
 
 /* À gauche, ce que j'ai reçu : une couleur, un trait ET un mot par type. */
@@ -235,15 +235,17 @@ main { flex: 1; padding: 1rem 0.8rem; }
   --sur-couleur: var(--surface);
   align-self: flex-start;
   display: grid;
-  gap: 0.6rem;
+  gap: 0.35rem;
   justify-items: start;
-  width: fit-content;
-  max-width: 92%;
-  padding: 0.8rem;
-  border-left: 6px solid var(--couleur);
-  border-radius: 0.4rem 1.1rem 1.1rem 1.1rem;
+  max-width: 100%;
+  padding: 0.55rem 0.7rem;
+  border-left: 5px solid var(--couleur);
+  border-radius: 0.3rem 1rem 1rem 0.3rem;
   background: var(--surface);
+  box-shadow: 0 1px 2px rgb(18 26 43 / 14%);
 }
+.carte > * { min-width: 0; max-width: 100%; }
+.carte.repondue { max-width: 85%; }
 .carte[data-type="question"] { --couleur: var(--question); }
 .carte[data-type="consigne"] { --couleur: var(--consigne); border-left-style: double; }
 .carte[data-type="info"] { --couleur: var(--info); border-left-style: dashed; }
@@ -251,24 +253,17 @@ main { flex: 1; padding: 1rem 0.8rem; }
 .carte[data-type="ecrit"] { --couleur: var(--corail); --sur-couleur: var(--sur-corail); }
 
 .carte-etiquette {
-  padding: 0.1rem 0.6rem;
+  padding: 0 0.5rem;
   border-radius: 1rem;
   background: var(--couleur);
   color: var(--sur-couleur);
-  font-size: 0.8rem;
+  font-size: 0.65rem;
   letter-spacing: 0.04em;
+  line-height: 1.6;
   text-transform: uppercase;
 }
 
-.carte-texte {
-  min-width: 0;
-  max-width: 100%;
-  font-size: 1.3rem;
-  font-weight: 700;
-  line-height: 1.3;
-  overflow-wrap: anywhere;
-  white-space: pre-line;
-}
+.carte-texte { font-size: 1.05rem; line-height: 1.35; overflow-wrap: anywhere; white-space: pre-line; }
 
 mark {
   padding: 0 0.15em;
@@ -278,9 +273,65 @@ mark {
 }
 mark.court { white-space: nowrap; }
 
-.reponses, .outils { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }
+.reponses { display: flex; flex-wrap: wrap; column-gap: 0.25rem; align-items: center; }
 
-.bandeau { color: var(--question); font-weight: 700; }
+/* Une puce paraît petite, mais la zone à toucher fait toujours 44 px de haut. */
+.puce {
+  position: relative;
+  isolation: isolate;
+  flex: none;
+  max-width: 100%;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0.3rem 0.4rem;
+  border: 0;
+  background: none;
+  font-size: 0.75rem;
+  font-weight: 400;
+  line-height: 1.25;
+}
+.puce::before {
+  content: "";
+  position: absolute;
+  inset: 5px 0;
+  z-index: -1;
+  border: 1.5px solid var(--bordure);
+  border-radius: 1.2rem;
+  background: var(--surface);
+}
+.puce:hover::before { border-color: var(--bleu); }
+.puce-plus, .puce-forte { color: var(--bleu); font-weight: 700; }
+.puce-plus::before { border-color: transparent; }
+.puce-forte::before { border-color: var(--bleu); }
+
+/* Les actions : sous un trait fin, comme un lien. Elles ne ressemblent pas aux réponses. */
+.actions-carte {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 0.8rem;
+  align-items: center;
+  justify-self: stretch;
+  border-top: 1px solid color-mix(in srgb, var(--bordure) 45%, transparent);
+  color: var(--texte-doux);
+  font-size: 0.75rem;
+}
+.action {
+  display: inline-flex;
+  gap: 0.35rem;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 0.2rem;
+  border: 0;
+  background: none;
+  color: var(--bleu);
+  font-size: inherit;
+}
+.action:hover { text-decoration: underline; }
+.action svg { flex: none; width: 1.1rem; height: 1.1rem; }
+.action[aria-disabled="true"] { color: var(--texte-doux); cursor: default; text-decoration: none; }
+.avertissement { flex: 1 1 100%; padding-bottom: 0.3rem; color: var(--consigne); font-weight: 700; }
+
+.bandeau { color: var(--question); font-size: 0.85rem; font-weight: 700; }
 .bandeau::before {
   content: "?";
   display: inline-block;
@@ -292,12 +343,12 @@ mark.court { white-space: nowrap; }
   line-height: 1.4;
   text-align: center;
 }
-.sans-reponse {
-  box-shadow: 0 0 0 0.25rem rgb(47 91 234 / 35%), 0 0 1.2rem rgb(47 91 234 / 45%);
+.carte[data-type="question"]:not(.repondue) {
+  box-shadow: 0 0 0 0.15rem rgb(47 91 234 / 40%), 0 0 0.8rem rgb(47 91 234 / 35%);
   animation: halo 1.2s ease-in-out 3;
 }
 @keyframes halo {
-  50% { box-shadow: 0 0 0 0.45rem rgb(47 91 234 / 45%), 0 0 2rem rgb(47 91 234 / 65%); }
+  50% { box-shadow: 0 0 0 0.35rem rgb(47 91 234 / 45%), 0 0 1.4rem rgb(47 91 234 / 55%); }
 }
 
 /* À droite, mes réponses. */
@@ -305,15 +356,15 @@ mark.court { white-space: nowrap; }
 .bulle-texte {
   width: fit-content;
   margin-left: auto;
-  padding: 0.6rem 1rem;
-  border-radius: 1.1rem 1.1rem 0.3rem 1.1rem;
+  padding: 0.45rem 0.9rem;
+  border-radius: 1rem 1rem 0.3rem 1rem;
   background: var(--bulle);
   color: var(--sur-bulle);
-  font-size: 1.2rem;
-  font-weight: 700;
+  font-size: 1.05rem;
   overflow-wrap: anywhere;
 }
-.bulle-mention { margin-top: 0.2rem; color: var(--texte-doux); font-size: 0.85rem; text-align: right; }
+.bulle:focus { outline-offset: 0.3rem; }
+.bulle-mention { margin-top: 0.1rem; color: var(--texte-doux); font-size: 0.7rem; text-align: right; }
 
 /* --- Barre du bas --- */
 
@@ -323,8 +374,8 @@ mark.court { white-space: nowrap; }
   z-index: 2;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 0.5rem;
-  padding: 0.5rem 0.8rem calc(0.5rem + env(safe-area-inset-bottom));
+  gap: 0.2rem;
+  padding: 0.2rem 0.8rem calc(0.3rem + env(safe-area-inset-bottom));
   background: var(--surface);
   border-top: 1px solid var(--bordure);
 }
@@ -344,7 +395,16 @@ mark.court { white-space: nowrap; }
   color: var(--sur-bleu);
 }
 
-.etat { font-weight: 700; text-align: center; }
+.etat { padding: 0.2rem 0; font-size: 0.9rem; font-weight: 700; text-align: center; }
+.etat[data-genre="discret"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 .etat[data-genre="erreur"] {
   padding: 0.4rem 0.6rem;
   border: 3px solid var(--erreur);
@@ -367,20 +427,28 @@ mark.court { white-space: nowrap; }
 
 .niveau { font-size: 0.9rem; text-align: center; }
 
-/* Les puces défilent de gauche à droite ; la marge laisse voir le contour du focus. */
-.puces { display: flex; gap: 0.5rem; margin: 0 -0.8rem; padding: 0.4rem 0.8rem; overflow-x: auto; }
-.puce {
-  flex: none;
-  width: max-content;
-  max-width: min(14rem, 75vw);
-  padding: 0.3rem 0.8rem;
-  border-radius: 1.2rem;
-  font-size: 0.8rem;
-  font-weight: 400;
-  line-height: 1.25;
-  text-align: left;
+/* « Répéter » reste en place ; les phrases prêtes défilent à côté, sans barre visible. */
+.raccourcis { display: flex; gap: 0.3rem; align-items: center; min-width: 0; }
+.raccourcis .puce { font-size: clamp(15px, 0.75rem, 20px); }
+.puces {
+  display: flex;
+  flex: 1;
+  gap: 0.3rem;
+  min-width: 0;
+  margin-right: -0.8rem;
+  padding: 0 0.8rem 0 0.2rem;
+  overflow-x: auto;
+  scrollbar-width: none;
 }
-.puce-tout { border-color: var(--bleu); color: var(--bleu); font-weight: 700; }
+.puces::-webkit-scrollbar { display: none; }
+.puces .puce {
+  max-width: 15rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Dans une zone qui défile, le contour du focus serait coupé : il passe à l'intérieur. */
+.puces .puce:focus-visible { outline-offset: -0.2rem; box-shadow: none; }
 
 .commandes {
   display: grid;
@@ -391,23 +459,25 @@ mark.court { white-space: nowrap; }
 .commandes button {
   display: flex;
   flex-direction: column;
-  gap: 0.1rem;
+  gap: 0;
   align-items: center;
   justify-content: center;
-  padding: 0.3rem;
-  font-size: clamp(14px, 0.85rem, 22px);
+  padding: 0.2rem;
+  border-color: transparent;
+  font-size: clamp(14px, 0.75rem, 20px);
+  line-height: 1.2;
 }
-.commandes svg { width: clamp(24px, 1.5rem, 36px); height: clamp(24px, 1.5rem, 36px); }
+.commandes svg { width: clamp(24px, 1.3rem, 32px); height: clamp(24px, 1.3rem, 32px); }
+.commandes button:hover { border-color: var(--bleu); }
 
 .commandes .micro {
-  width: clamp(84px, 4.8rem, 120px);
-  height: clamp(84px, 4.8rem, 120px);
-  border: 4px solid var(--enregistrement);
+  width: clamp(72px, 3.7rem, 100px);
+  height: clamp(72px, 3.7rem, 100px);
+  border: 3px solid var(--enregistrement);
   border-radius: 50%;
   background: var(--enregistrement);
   color: var(--sur-enregistrement);
 }
-.commandes .micro svg { width: clamp(30px, 1.8rem, 44px); height: clamp(30px, 1.8rem, 44px); }
 .micro .icone-stop, .micro.en-cours .icone-micro { display: none; }
 .micro.en-cours .icone-stop { display: block; }
 .commandes .micro.en-cours { border-color: var(--texte); }
@@ -417,7 +487,7 @@ mark.court { white-space: nowrap; }
 dialog { color: var(--texte); }
 
 .panneau {
-  width: min(40rem, 100%);
+  width: min(640px, 100%);
   max-width: none;
   height: 100%;
   max-height: none;

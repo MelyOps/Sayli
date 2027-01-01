@@ -177,24 +177,27 @@ def test_carte_question_dans_la_zone_aria_live(page):
     expect(carte.locator(".carte-texte")).to_have_text(PHRASE)
     expect(carte.locator(".carte-etiquette")).to_have_text("Question")
     reponses = carte.get_by_role("group", name="Réponses possibles")
-    expect(reponses.get_by_role("button")).to_have_text(BOUTONS)
+    expect(reponses.get_by_role("button")).to_have_text(["Oui", "Non", "Je ne sais pas", "Plus…"])
     expect(page.get_by_role("status")).to_have_text("1 carte.")
 
 
 def test_repondre_au_clavier(page):
     analyser_au_clavier(page)
     boutons = page.locator("#cartes .reponses").get_by_role("button")
-    expect(boutons).to_have_count(len(BOUTONS))
-
-    # Chaque bouton de réponse est atteint par Tab, avec un focus visible.
-    for bouton in boutons.all():
+    plus = boutons.filter(has_text="Plus…")
+    tabuler_jusqu_a(page, plus)
+    page.keyboard.press("Enter")
+    # Chaque réponse dépliée est atteinte par Tab, avec un focus visible.
+    for nom in ("Une minute", "Autre…"):
+        bouton = boutons.filter(has_text=nom)
         tabuler_jusqu_a(page, bouton)
         verifier_focus_visible(bouton)
+    page.keyboard.press("Shift+Tab")
 
-    # Entrée ajoute ma réponse au fil ; le focus reste sur le bouton.
+    # Entrée envoie ma réponse. Le bouton disparaît : le focus passe à ma bulle.
     page.keyboard.press("Enter")
-    expect(page.locator(".bulle-texte")).to_have_text(BOUTONS[-1])
-    expect(boutons.last).to_be_focused()
+    expect(page.locator(".bulle-texte")).to_have_text("Une minute")
+    expect(page.locator(".bulle")).to_be_focused()
 
 
 def test_axe_aucune_violation(page):
@@ -366,7 +369,7 @@ def test_le_fil_descend_sauf_si_on_est_remontee_lire(page):
     expect(suite).to_be_hidden()
 
     page.mouse.move(200, 300)
-    page.mouse.wheel(0, -600)
+    page.mouse.wheel(0, -500)
     expect(cartes.last).not_to_be_in_viewport()
     avant = position_stable(page)
     analyser(page, [RENDEZ_VOUS])
@@ -476,6 +479,7 @@ def test_ecrire_et_autre_disent_mon_message(page):
     analyser(page, CARTES[:1])
     demandes = []
     page.on("request", lambda demande: demandes.append(demande.url))
+    page.get_by_role("button", name="Plus…").click()
     page.get_by_role("button", name="Autre…").click()
     champ = page.get_by_label("Votre message")
     expect(champ).to_be_focused()
@@ -485,6 +489,7 @@ def test_ecrire_et_autre_disent_mon_message(page):
     expect(page.locator(".bulle-mention")).to_be_visible()
     assert page.evaluate("dits") == ["Je viens avec ma sœur."]
     assert demandes == []  # mon message ne part pas au serveur
+    expect(page.locator(".carte")).to_have_class(re.compile("repondue"))
 
 
 def test_alerte_question(page):
@@ -499,12 +504,13 @@ def test_alerte_question(page):
     expect(page.locator("[aria-live='assertive']")).to_have_text("On vous pose une question.")
     assert page.evaluate("vibrations") == [[120, 60, 120]]
     expect(carte).to_have_css("animation-name", "none")
-    expect(carte).not_to_have_css("box-shadow", "none")
+    halo = re.compile(r"rgba\(47, 91, 234")
+    expect(carte).to_have_css("box-shadow", halo)
     page.emulate_media(reduced_motion="no-preference")
     expect(carte).to_have_css("animation-name", "halo")
 
     carte.get_by_role("button", name="Oui", exact=True).click()
-    expect(carte).to_have_css("box-shadow", "none")  # le halo s'éteint quand on a répondu
+    expect(carte).not_to_have_css("box-shadow", halo)  # le halo s'éteint quand on a répondu
 
 
 def test_infos_cles_et_calendrier(page):
@@ -512,7 +518,8 @@ def test_infos_cles_et_calendrier(page):
     carte = page.locator(".carte").first
     expect(carte.locator(".carte-texte")).to_have_text(RENDEZ_VOUS["texte"])  # jamais réécrit
     expect(carte.locator("mark")).to_have_text(["14 janvier 2030", "14 h 30", "salle 3"])
-    expect(carte).to_contain_text("Date comprise : lundi 14 janvier 2030 à 14 h 30")
+    expect(carte).to_contain_text("lundi 14 janvier 2030 à 14 h 30")
+    expect(carte.locator(".avertissement")).to_have_count(0)  # aucun jour écrit, rien à signaler
     # Une heure sans date : pas de bouton calendrier.
     calendrier = page.get_by_role("button", name="Ajouter au calendrier")
     expect(calendrier).to_have_count(1)
@@ -520,6 +527,8 @@ def test_infos_cles_et_calendrier(page):
     with page.expect_download() as telechargement:
         calendrier.click()
     assert telechargement.value.suggested_filename.endswith(".ics")
+    fini = carte.get_by_role("button", name="Ajouté ✓")
+    expect(fini).to_be_disabled()
     contenu = telechargement.value.path().read_bytes().decode("utf-8")
     assert all(len(ligne.encode()) <= 75 for ligne in contenu.split("\r\n"))
     assert "DTSTART:20300114T143000\r\n" in contenu
@@ -535,6 +544,8 @@ def test_infos_cles_et_calendrier(page):
         ("Le 05/02 à 14:05.", "vendredi 5 février 2027 à 14 h 05"),
         ("Le 3 août à 3 heures de l'après-midi.", "mardi 3 août 2027 à 15 h 00"),
         ("Prenez-le dans 2 heures, puis lundi.", "lundi 4 janvier 2027"),
+        ("Mardi, le 12 janvier.", "mardi 12 janvier 2027"),
+        ("Le 1er mars.", "lundi 1er mars 2027"),
         ("Prenez 1/2 comprimé.", None),
         ("Il est passé mardi dernier.", None),
         ("Le 31 février.", None),
@@ -550,11 +561,42 @@ def test_dates_comprises(page, texte, attendu):
     assert resultat == attendu
 
 
+@pytest.mark.parametrize(
+    ("texte", "attendu"),
+    [  # comme si on était le vendredi 1er janvier 2027
+        ("Mardi 14 janvier à 14 h 30.", "Attention : le 14 janvier 2027 est un jeudi."),
+        ("Lundi 14/01.", "Attention : le 14 janvier 2027 est un jeudi."),
+        ("Mardi 1er avril.", "Attention : le 1er avril 2027 est un jeudi."),
+        ("Jeudi 14 janvier à 14 h 30.", None),
+        ("Le 14 janvier.", None),
+        ("Mardi à 9 h.", None),
+    ],
+)
+def test_jour_ecrit_qui_ne_correspond_pas(page, texte, attendu):
+    resultat = page.evaluate(
+        "t => avertirMauvaisJour(trouverRendezVous(t, new Date(2027, 0, 1, 15)))", texte
+    )
+    assert resultat == attendu
+
+
+def test_avertissement_affiche_et_calendrier_utilisable(page):
+    # Le 14 janvier 2030 est un lundi.
+    texte = "Votre rendez-vous est mardi 14 janvier 2030 à 14 h 30."
+    analyser(page, [{**RENDEZ_VOUS, "texte": texte}])
+    expect(page.locator(".avertissement")).to_have_text(
+        "Attention : le 14 janvier 2030 est un lundi."
+    )
+    verifier_axe(page)
+    with page.expect_download():
+        page.get_by_role("button", name="Ajouter au calendrier").click()
+
+
 def test_consigne_ajoutee_a_ma_liste(page):
     analyser(page, CARTES)
     ajouter = page.get_by_role("button", name="Ajouter à ma liste")
     expect(ajouter).to_have_count(1)  # seulement sur la consigne
     ajouter.click()
+    expect(page.get_by_role("button", name="Ajouté ✓")).to_be_disabled()
     page.reload()  # la liste reste, la conversation non
     expect(page.locator(".carte")).to_have_count(0)
     gardes = page.evaluate("JSON.stringify(localStorage)")
@@ -653,3 +695,117 @@ def test_taille_du_texte_memorisee(page):
     assert not page.evaluate(
         "document.documentElement.scrollWidth > document.documentElement.clientWidth"
     )
+
+
+# --- Comme une messagerie : peu de boutons, et des cartes courtes après la réponse ---
+
+VOUS = "Vous pouvez répéter ?"
+COMPLETES = [
+    {
+        "texte": "Vous avez mal depuis hier ?",
+        "type_affiche": "question",
+        "boutons": ["Oui", "Non", "Je ne sais pas", "Une minute", "Autre…", VOUS],
+    },
+    {
+        "texte": "Retirez votre manteau.",
+        "type_affiche": "consigne",
+        "boutons": ["D'accord", "Je m'en occupe", "Pas maintenant", "Autre…", VOUS],
+    },
+    {
+        "texte": "Le docteur a du retard.",
+        "type_affiche": "info",
+        "boutons": ["Ah bon ?", "Ah mince", "Je vois", "D'accord", "Autre…", VOUS],
+    },
+]
+
+
+def test_trois_puces_sur_une_ligne_et_plus(page):
+    page.set_viewport_size({"width": 390, "height": 844})
+    analyser(page, COMPLETES)
+    expect(page.locator(".carte")).to_have_count(3)
+    attendues = [
+        ["Oui", "Non", "Je ne sais pas"],
+        ["D'accord", "Je m'en occupe", "Pas maintenant"],
+        ["D'accord", "Je vois", "Ah bon ?"],
+    ]
+    for carte, noms in zip(page.locator(".carte").all(), attendues, strict=True):
+        boutons = carte.locator(".reponses").get_by_role("button")
+        expect(boutons).to_have_text([*noms, "Plus…"])
+        assert len({b.bounding_box()["y"] for b in boutons.all()[:3]}) == 1  # une seule ligne
+
+    info = page.locator(".carte").last
+    plus = info.get_by_role("button", name="Plus…")
+    expect(plus).to_have_attribute("aria-expanded", "false")
+    plus.click()
+    visibles = info.locator(".reponses").get_by_role("button")
+    expect(visibles).to_have_text([*attendues[2], "Moins", "Ah mince", "Autre…"])
+    verifier_axe(page)
+    info.get_by_role("button", name="Moins").click()
+    expect(visibles).to_have_count(4)
+
+
+def test_la_carte_se_compacte_quand_je_reponds(page):
+    analyser(page, COMPLETES)
+    expect(page.locator(".carte")).to_have_count(3)
+    question, consigne, info = page.locator(".carte").all()
+    avant = question.bounding_box()["height"]
+    question.get_by_role("button", name="Oui", exact=True).click()
+    expect(question.get_by_role("button")).to_have_count(0)
+    expect(question.locator(":scope > *")).to_have_count(2)  # l'étiquette et le texte
+    assert question.bounding_box()["height"] < avant
+    # Ma bulle est juste sous la carte, même si d'autres cartes suivent.
+    expect(page.locator(".carte + .bulle")).to_have_count(1)
+    ordre = page.locator("#cartes > *").evaluate_all("l => l.map(e => e.classList[0])")
+    assert ordre == ["carte", "bulle", "carte", "carte"]
+    # Les cartes sans réponse gardent leurs boutons.
+    for carte in (consigne, info):
+        expect(carte.get_by_role("button", name="Plus…")).to_be_visible()
+    verifier_axe(page)
+
+
+def test_repeter_est_dans_la_barre_du_bas(page):
+    analyser(page, COMPLETES)
+    repeter = page.get_by_role("button", name=VOUS)
+    expect(repeter).to_have_count(1)  # plus sur les cartes
+    expect(page.locator(".barre").get_by_role("button", name=VOUS)).to_be_visible()
+    repeter.click()
+    derniere = page.locator(".carte").last
+    expect(derniere.get_by_role("button")).to_have_count(0)
+    expect(page.locator(".carte").first.get_by_role("button", name="Plus…")).to_be_visible()
+    expect(page.locator("#cartes > *").last.locator(".bulle-texte")).to_have_text(VOUS)
+    expect(page.locator(".bulle-mention")).to_have_text("dit à voix haute")
+    assert page.evaluate("dits") == [VOUS]
+
+    # Une deuxième fois : la carte a déjà sa réponse, la bulle va à la fin.
+    repeter.click()
+    expect(page.locator(".bulle")).to_have_count(2)
+    # Au « tu », le bouton suit la dernière carte.
+    analyser(page, [{**CARTES[0], "boutons": BOUTONS}])
+    expect(page.locator("#repeter")).to_have_text("Tu peux répéter ?")
+
+
+def test_bas_de_page_discret(page):
+    page.set_viewport_size({"width": 390, "height": 844})
+    analyser(page, COMPLETES)
+    etat = page.get_by_role("status")
+    expect(etat).to_have_text("3 cartes.")  # lu par le lecteur d'écran…
+    assert etat.bounding_box()["height"] <= 1  # …mais pas affiché
+    assert page.locator(".barre").bounding_box()["height"] < 150
+
+    puces = page.locator("#puces")
+    expect(puces).to_have_css("scrollbar-width", "none")
+    derniere = puces.get_by_role("button").last
+    expect(derniere).not_to_be_in_viewport()
+    tabuler_jusqu_a(page, derniere, maximum=40)
+    expect(derniere).to_be_in_viewport(ratio=0.9)  # le clavier fait défiler
+    puces.evaluate("e => { e.scrollLeft = 0; }")
+    puces.hover()
+    page.mouse.wheel(0, 2000)
+    expect(derniere).to_be_in_viewport(ratio=0.9)  # la molette aussi
+
+
+def test_colonne_centree_sur_ordinateur(page):
+    page.set_viewport_size({"width": 1280, "height": 800})
+    boite = page.locator("body").bounding_box()
+    assert boite["width"] == 640
+    assert boite["x"] == pytest.approx((1280 - 640) / 2, abs=10)
