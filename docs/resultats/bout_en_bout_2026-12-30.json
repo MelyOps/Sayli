@@ -1,0 +1,37 @@
+{
+  "mode": "dev",
+  "date": "2026-12-30T13:47:13+00:00",
+  "whisper": "small",
+  "sha256_modele": "b08bdaad280d63b2d6c277e18cd51cc865756134fbe2170f02c0fd54f02e98b0",
+  "marge_secondes": 0.2,
+  "sans_audio": {
+    "hors_mpf": 10,
+    "fichier_absent": 11,
+    "hors_du_fichier": 0
+  },
+  "audio_illisible": 0,
+  "phrases_mesurees": 74,
+  "rien_entendu": 3,
+  "meme_etiquette": 0.47297297297297297,
+  "wer": 0.6638,
+  "wer_sens": 0.6624,
+  "points_interrogation": {
+    "questions_reference": 10,
+    "rappel": 0.4,
+    "precision": 0.3333333333333333
+  },
+  "texte_humain": {
+    "macro_f1": 0.5500473821369344,
+    "rappel_question": 0.9090909090909091
+  },
+  "texte_whisper": {
+    "macro_f1": 0.3581709956709957,
+    "rappel_question": 0.36363636363636365
+  },
+  "ecart_whisper_moins_humain": {
+    "ecart": -0.1918763864659387,
+    "ic95_bas": -0.33318227617494006,
+    "ic95_haut": -0.05471253801098237
+  },
+  "limite": "Ces scores ne portent que sur les phrases qui ont un audio : ils ne se comparent pas à ceux de la gate, seulement entre eux."
+}
