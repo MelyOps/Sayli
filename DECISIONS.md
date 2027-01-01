@@ -467,6 +467,8 @@ Décisions du 8 décembre 2026.
     - *Type affiché* (champ `type_affiche`, `produit/type_affiche.py`) : une consigne sans
       signe de demande s'affiche en info ; une info avec un ordre clair s'affiche en consigne ;
       une question sans « ? » ni forme de question suit ces deux règles.
+    - *Cartes gardées* : le champ `etiquette` d'une carte gardée contient le type affiché à la
+      personne, pas l'étiquette du modèle A.
     - *Écart assumé à la gate T66*, qui garde A sans règles parce que le gain n'est pas prouvé.
       On utilise quand même des règles pour l'affichage, car les fausses consignes gênent la
       lecture. Ces règles viennent des phrases essayées : les réussir ne prouve rien.
