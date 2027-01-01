@@ -32,6 +32,15 @@ Des profils inventés : aucune vraie personne.
 | Bernard | devenu malentendant avec l'âge, parle bien mais entend mal, peu à l'aise avec le numérique | trouver le bouton pour démarrer, lire en gros caractères |
 | Sarah | sourde, très à l'aise à l'écrit, utilise le clavier | aller vite, tout faire au clavier, répondre en un clic |
 
+### Ce qui appuie ces profils
+
+| Pour | Ce que disent les sources | Source |
+| --- | --- | --- |
+| Lina | Le français écrit peut être plus difficile pour des personnes nées sourdes, parce qu'elles ont eu moins accès à l'information. Ce n'est pas vrai pour tout le monde. Donc : phrases courtes et mots simples. | Conseil national de l'Ordre des médecins, février 2021, page 9 : <https://www.conseil-national.medecin.fr/sites/default/files/2025-05/cnom_rapport_cru_2020.pdf> |
+| Bernard | Après 85 ans, environ une personne sur deux est gênée pour entendre (DREES, rapport 2009-2010). | <https://surdites-info-service.fr/les-chiffres-de-la-surdite-et-de-la-perte-daudition> |
+| Sarah | Un quart des médecins interrogés ne prennent les rendez-vous que par téléphone : être à l'aise à l'écrit ne suffit donc pas toujours. Le nombre de réponses n'est pas indiqué. | Infosens : <https://www.infosens.fr/projets/enquetes-acces-aux-soins> |
+| Le bouton « Tu peux répéter ? » | Dans des entretiens, des personnes racontent qu'elles n'osent pas toujours faire répéter. Ce sont des entretiens, pas un pourcentage. | Étude qualitative de l'Inpes, 31 personnes interrogées en 2010 et 14 en 2011, pages 12 et 13 : <https://www.firah.org/upload/notices2/avril2013/rapport-a-la-sante-surdite-resultats-etude-qualitative.pdf> |
+
 ## 3. Les 3 scénarios
 
 Chaque persona joue les trois.
@@ -124,3 +133,7 @@ Une ligne par problème, avec l'issue créée pour le corriger.
 
 - Nous sommes entendantes et nous connaissons déjà l'appli.
 - Ce parcours ne remplace pas des tests avec de vrais utilisateurs sourds et malentendants.
+- Ces profils sont inventés. Des sources publiques les appuient, mais aucune personne
+  concernée ne les a relus. Une critique connue dit que ces personas enferment dans des
+  clichés et qu'il vaut mieux tester avec les personnes elles-mêmes :
+  <https://ericwbailey.website/published/on-inclusive-personas-and-inclusive-user-research/>
