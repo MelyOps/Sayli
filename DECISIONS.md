@@ -845,30 +845,30 @@ Décisions du 8 décembre 2026.
   - *Police.* Atkinson Hyperlegible (Braille Institute), dessinée pour être lisible. Licence
     SIL OFL 1.1, gardée dans `static/fonts/OFL.txt`. Elle est servie par Sayli : rien n'est
     chargé depuis Internet. Repli sur la police du système.
-  - *Palette.* Fond #F4F6FB, texte #121A2B, bleu #2F5BEA, corail #FF7A59. Une couleur ET un
-    trait par type : question bleue et pleine, consigne orange et double, info verte à
-    tirets, hors catégorie violette à points. Le type est aussi écrit. Le corail est trop
-    clair pour du texte sur blanc : il sert seulement aux fonds et aux cadres.
+  - *Structure.* La première version en messagerie était confuse : on ne comprenait plus à quoi
+    sert Sayli. On revient à la logique de la page de base (enregistrer, envoyer ou écrire,
+    lire les cartes, répondre). Le reste est dans 3 onglets : Mes phrases, Rendez-vous, À faire.
+  - *Palette.* Fond #F4F6FB, texte #121A2B, bleu #2F5BEA, corail #FF7A59 ; en sombre, fond
+    #0F1522 et cartes #182033. Chaque type a une couleur, une icône ET un mot. Le corail est
+    trop clair pour du texte sur blanc : il sert seulement aux liserés et aux cadres.
+  - *Clair ou sombre.* La page suit le système, sauf si la personne a choisi. Son choix est gardé.
   - *Contrastes.* Minimum visé : 4,5:1 pour les textes, 3:1 pour les contours.
     `tests/test_contrastes.py` les recalcule à chaque fois.
-  - *Une conversation.* Les cartes sont à gauche, mes réponses à droite. Une réponse n'est
-    plus affichée en plein écran : elle est dite par le téléphone, et « Montrer » l'affiche
-    en grand.
-  - *Peu de boutons.* 3 réponses au plus par carte, les autres derrière « Plus… ». « Répéter »
-    est un seul bouton, dans la barre du bas, et répond à la dernière carte. L'API ne change
-    pas : c'est la page qui trie. Une carte qui a sa réponse ne montre plus que son étiquette
-    et son texte ; le calendrier et la liste disparaissent donc avec les réponses.
+  - *Réponses.* 3 au plus par carte, les autres derrière « Plus… ». L'API ne change pas : c'est
+    la page qui trie. La réponse est dite par l'appareil et notée sur la carte (« Répondu »).
+    Elle n'est plus affichée en plein écran ; « Montrer » le fait pour les phrases prêtes.
+    « Vous pouvez répéter ? » est un seul bouton flottant.
   - *Voix.* Seulement une voix française installée dans l'appareil : certaines voix de
-    navigateur envoient le texte à un serveur. Sans voix locale, la réponse est juste
-    affichée. Le micro se met en pause pendant que le téléphone parle.
-  - *Dans le téléphone.* La liste « À faire », les phrases prêtes et les réglages sont dans
-    `localStorage`. La conversation n'est jamais stockée ; seule une consigne ajoutée à la
-    liste par la personne y est gardée. Le fichier `.ics` est fabriqué dans le navigateur.
-  - *Dates.* Des règles simples, qui peuvent se tromper : la date comprise est toujours
-    écrite à côté du bouton « Ajouter au calendrier ». Si le jour écrit ne correspond pas
-    (« mardi 14 » alors que le 14 est un jeudi), un avertissement s'affiche. Le texte de la carte n'est pas réécrit.
-  - *Micro.* Rouge tout le temps. Le nom du bouton change (Écouter, Arrêter), sans
-    `aria-pressed` en plus. Le temps écoulé est affiché mais pas lu.
+    navigateur envoient le texte à un serveur. Sans voix locale, la page l'écrit. Le micro se
+    met en pause pendant que l'appareil parle.
+  - *Dans l'appareil.* La liste « À faire », les phrases prêtes et l'affichage sont dans
+    `localStorage`. Les cartes et les rendez-vous ne sont jamais stockés ; seule une consigne
+    ajoutée à la liste par la personne y est gardée. Le `.ics` est fabriqué dans le navigateur.
+  - *Dates.* Des règles simples, qui peuvent se tromper : la date comprise est toujours écrite.
+    Si le jour écrit ne correspond pas (« mardi 14 » alors que le 14 est un jeudi), un
+    avertissement s'affiche. Le texte de la carte n'est pas réécrit.
+  - *Micro.* Bleu au repos, rouge quand il écoute. Le nom du bouton change (Enregistrer,
+    Arrêter), sans `aria-pressed` en plus. Le temps écoulé est affiché mais pas lu.
   - *Limite.* axe ne voit qu'une partie des problèmes : l'audit T50 reste à faire.
 
 ## Documentation
