@@ -29,14 +29,18 @@ BOUTONS = ["Oui", "Non", "Je ne sais pas", "Une minute", "Autre…", "Tu peux r�
 ROUGE = "rgb(180, 35, 24)"  # #B42318, le bouton micro
 # Une carte de chaque type, phrases inventées, comme l'API les renvoie.
 CARTES = [
-    {"texte": "Tu viens demain ?", "etiquette": "question", "boutons": BOUTONS},
-    {"texte": "Ferme la fenêtre.", "etiquette": "consigne", "boutons": ["D'accord", "Autre…"]},
-    {"texte": "Le bus passe à 9 heures.", "etiquette": "info", "boutons": ["Ok", "Autre…"]},
-    {"texte": "Ah ouais, carrément.", "etiquette": "hors_categorie", "boutons": ["Haha", "Autre…"]},
+    {"texte": "Tu viens demain ?", "type_affiche": "question", "boutons": BOUTONS},
+    {"texte": "Ferme la fenêtre.", "type_affiche": "consigne", "boutons": ["D'accord", "Autre…"]},
+    {"texte": "Le bus passe à 9 heures.", "type_affiche": "info", "boutons": ["Ok", "Autre…"]},
+    {
+        "texte": "Ah ouais, carrément.",
+        "type_affiche": "hors_categorie",
+        "boutons": ["Haha", "Autre…"],
+    },
 ]
 RENDEZ_VOUS = {
     "texte": "Votre rendez-vous est le 14 janvier 2030 à 14 h 30, salle 3.",
-    "etiquette": "info",
+    "type_affiche": "info",
     "boutons": ["Merci", "Autre…"],
 }
 # Une fausse voix française : elle note ce qui est dit, sans aucun son.
@@ -292,9 +296,8 @@ def analyser(page, cartes, statut=200):
 
 def test_chaque_type_a_son_nom_sa_couleur_et_sa_bordure(page):
     analyser(page, CARTES)
-    # L'accent est affiché ; l'étiquette interne reste hors_categorie.
     noms = page.locator(".carte-etiquette")
-    expect(noms).to_have_text(["Question", "Consigne", "Info", "Hors catégorie"])
+    expect(noms).to_have_text(["Question", "Consigne", "Info", "Discussion"])
     assert page.locator(".carte").last.get_attribute("data-type") == "hors_categorie"
 
     styles = page.locator(".carte").evaluate_all(
@@ -303,6 +306,15 @@ def test_chaque_type_a_son_nom_sa_couleur_et_sa_bordure(page):
     )
     assert [bordure for bordure, _ in styles] == ["solid", "double", "dashed", "dotted"]
     assert len({couleur for _, couleur in styles}) == 4
+
+
+def test_la_page_montre_le_type_affiche_pas_celui_du_modele(page):
+    """T67 : le modèle dit « question », mais la carte est montrée comme une info."""
+    analyser(page, [{**CARTES[2], "etiquette": "question"}])
+    carte = page.locator(".carte")
+    expect(carte.locator(".carte-etiquette")).to_have_text("Info")
+    expect(carte.locator(".bandeau")).to_have_count(0)
+    assert page.evaluate("vibrations") == []
 
 
 def test_message_d_attente_puis_rien_entendu(page):

@@ -16,12 +16,12 @@ const PAS_NIVEAU_MS = 150;
 const RIEN_ENTENDU = "Je n'ai rien entendu. Vérifiez le micro, puis réessayez.";
 const ENREGISTREMENT = "Enregistrement en cours. Appuyez sur Arrêter à la fin.";
 
-// Le nom affiché de chaque type. L'étiquette interne (hors_categorie) ne change pas.
+// Le nom de chaque type. La page montre type_affiche, pas l'étiquette du modèle (T67).
 const NOMS_DES_TYPES = {
   question: "Question",
   consigne: "Consigne",
   info: "Info",
-  hors_categorie: "Hors catégorie",
+  hors_categorie: "Discussion",
   ecrit: "Écrit par la personne", // tapé par elle sur l'écran « Montrer »
 };
 
@@ -269,9 +269,9 @@ function telechargerCalendrier(texte, rendezVous) {
 
 function creerCarte(carte) {
   const article = element("article", undefined, "carte");
-  article.dataset.type = carte.etiquette;
-  article.append(element("h3", NOMS_DES_TYPES[carte.etiquette], "carte-etiquette"));
-  if (carte.etiquette === "question") {
+  article.dataset.type = carte.type_affiche;
+  article.append(element("h3", NOMS_DES_TYPES[carte.type_affiche], "carte-etiquette"));
+  if (carte.type_affiche === "question") {
     article.classList.add("sans-reponse"); // le halo, jusqu'à ce qu'on réponde
     article.append(element("p", "On vous pose une question", "bandeau"));
   }
@@ -302,7 +302,7 @@ function creerCarte(carte) {
       element("p", "Date comprise : " + direRendezVous(rendezVous), "aide"),
     );
   }
-  if (carte.etiquette === "consigne") {
+  if (carte.type_affiche === "consigne") {
     outils.append(
       bouton("Ajouter à ma liste", (b) => {
         ajouterAFaire(carte.texte);
@@ -310,7 +310,7 @@ function creerCarte(carte) {
       }),
     );
   }
-  if (garderActif && carte.etiquette !== "ecrit") {
+  if (garderActif && carte.type_affiche !== "ecrit") {
     outils.append(bouton("Garder cette carte", (b) => garderCarte(carte, b)));
   }
   if (outils.childElementCount > 0) article.append(outils);
@@ -331,7 +331,7 @@ function afficherCartes(cartes) {
   }
   ajouterAuFil(...cartes.map(creerCarte));
   annoncer(cartes.length === 1 ? "1 carte." : cartes.length + " cartes.");
-  if (cartes.some((carte) => carte.etiquette === "question")) signalerQuestion();
+  if (cartes.some((carte) => carte.type_affiche === "question")) signalerQuestion();
 }
 
 async function envoyer(url, options) {
@@ -644,7 +644,7 @@ trouver("formulaire-montrer").addEventListener("submit", (evenement) => {
   const texte = reponsePersonne.value.trim();
   if (!texte) return;
   ecranMontrer.close();
-  ajouterAuFil(creerCarte({ texte, etiquette: "ecrit", boutons: [] }));
+  ajouterAuFil(creerCarte({ texte, type_affiche: "ecrit", boutons: [] }));
 });
 
 // --- Réglages ---
@@ -706,7 +706,7 @@ async function garderCarte(carte, boutonGarder) {
   const reponse = await fetch("/garder", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ texte: carte.texte, etiquette: carte.etiquette }),
+    body: JSON.stringify({ texte: carte.texte, etiquette: carte.type_affiche }),
   });
   if (!reponse.ok) {
     annoncerErreur(await erreurLisible(reponse));

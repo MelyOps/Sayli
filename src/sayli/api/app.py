@@ -28,8 +28,9 @@ from sayli.modele import hybride
 from sayli.modele.export import FICHIER_MODELE, EmpreinteInvalide, charger, sha256
 from sayli.produit import garder as stockage
 from sayli.produit.boutons import boutons
-from sayli.produit.decoupage import Segment, decouper
+from sayli.produit.decoupage import Segment, compter_mots, decouper, paragraphes
 from sayli.produit.garder import ETIQUETTES
+from sayli.produit.type_affiche import type_affiche
 from sayli.surveillance.journal import activer, journaliser
 
 journal = logging.getLogger(__name__)
@@ -116,7 +117,8 @@ class Demande(BaseModel):
 
 class CarteRendue(BaseModel):
     texte: str
-    etiquette: Etiquette
+    etiquette: Etiquette  # celle du modèle : c'est elle que mesurent la gate et la dérive
+    type_affiche: Etiquette  # celle que la page montre (produit/type_affiche.py)
     boutons: list[str]
 
 
@@ -166,8 +168,9 @@ def creer_app(
             )
         return reponse
 
-    def en_cartes(segments: list[Segment]) -> list[CarteRendue]:
-        cartes = decouper(segments)
+    def en_cartes(*blocs: list[Segment]) -> list[CarteRendue]:
+        # Un signe tout seul (« » ») n'est pas une carte.
+        cartes = [c for bloc in blocs for c in decouper(bloc) if compter_mots([c.texte])]
         etiquettes = application.state.classer([c.texte for c in cartes])
         # Registre (tu ou vous) : toutes les cartes réunies servent de contexte.
         contexte = " ".join(c.texte for c in cartes)
@@ -175,11 +178,14 @@ def creer_app(
         for carte, etiquette in zip(cartes, etiquettes, strict=True):
             if etiquette not in ETIQUETTES:
                 raise HTTPException(500, "Le modèle a renvoyé une étiquette inconnue.")
+            montre = type_affiche(etiquette, carte.texte)
+            secours = etiquette if montre == "info" and etiquette != montre else None
             rendues.append(
                 CarteRendue(
                     texte=carte.texte,
                     etiquette=etiquette,
-                    boutons=boutons(etiquette, carte.texte, contexte),
+                    type_affiche=montre,
+                    boutons=boutons(montre, carte.texte, contexte, secours),
                 )
             )
             journaliser(carte.texte, etiquette)
@@ -195,7 +201,7 @@ def creer_app(
 
     @application.post("/analyser")
     def analyser(demande: Demande) -> list[CarteRendue]:
-        return en_cartes([Segment(0.0, 0.0, demande.texte)])
+        return en_cartes(*([Segment(0.0, 0.0, p)] for p in paragraphes(demande.texte)))
 
     @application.post("/transcrire")
     def transcrire(fichier: UploadFile = File(...)) -> list[CarteRendue]:  # noqa: B008

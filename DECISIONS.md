@@ -460,6 +460,55 @@ Décisions du 8 décembre 2026.
     - *« X ou Y » de même forme* : si Y a un article, X garde le sien (cherché jusqu'à deux
       mots plus tôt) ; si un seul des deux a un article, on l'enlève. L'article ne compte
       plus dans la limite de 3 mots.
+  - **Type affiché et textes longs (T67, 30 décembre 2026)**, après de nouveaux essais de
+    l'application. C'est un choix d'affichage, pas un nouveau modèle.
+    - *Ce qui ne change pas* : le modèle A, son étiquette (champ `etiquette`), le journal, la
+      dérive et la gate. Les scores publiés et les jeux scellés, toujours fermés, mesurent A.
+    - *Type affiché* (champ `type_affiche`, `produit/type_affiche.py`) : une consigne sans
+      signe de demande s'affiche en info ; une info avec un ordre clair s'affiche en consigne ;
+      une question sans « ? » ni forme de question suit ces deux règles.
+    - *Cartes gardées* : le champ `etiquette` d'une carte gardée contient le type affiché à la
+      personne, pas l'étiquette du modèle A.
+    - *Écart assumé à la gate T66*, qui garde A sans règles parce que le gain n'est pas prouvé.
+      On utilise quand même des règles pour l'affichage, car les fausses consignes gênent la
+      lecture. Ces règles viennent des phrases essayées : les réussir ne prouve rien.
+    - *Filet* : quand la carte montre une info à la place de la réponse du modèle, le bouton
+      utile reste proposé : « Je m'en occupe » pour une consigne, Oui et Non pour une question.
+    - *Jeux scellés, une seule ouverture (règle écrite avant)* : score principal, le modèle A,
+      comme prévu. Score secondaire, calculé en même temps par `gate.py --final --hybride` : le
+      type affiché. Les deux sont publiés, même si l'affichage fait moins bien. Rien ne change
+      après.
+    - *Textes sans ponctuation* : une carte de plus de 30 mots est coupée avant une
+      majuscule qui ouvre une phrase (« Mais », « Bon »…), puis avant un mot de liaison
+      (« du coup », « parce que »…). Aucun mot n'est changé.
+    - *Politesses* (`produit/politesse.py`) : bonjour, au revoir, bonne journée, merci,
+      pardon, bon appétit… ont leurs réponses toutes prêtes, au « tu » ou au « vous »
+      (« Merci, vous aussi »). Cette liste remplace celle décrite plus haut. Une carte qui dit
+      autre chose en plus garde ses boutons habituels.
+    - *Essai sur des phrases neuves* : 70 cartes inventées par l'équipe, jamais vues en
+      écrivant les règles. Type juste ou acceptable : 52 avant, 63 avec les règles. Un seul
+      avis a donné les bonnes réponses, et info et hors catégorie comptent pareil : c'est un
+      essai, pas une mesure solide. Les règles ont ensuite été complétées avec ces phrases,
+      qui ne peuvent donc plus servir de preuve. Un second essai de 235 cartes a montré
+      environ 7 types nettement faux ; les bugs simples ont été corrigés, puis les règles
+      sont gelées jusqu'au rendu.
+    - *Boutons* : « ou plutôt un café » donne « Un café » ; « est-ce que… ? » et « une table
+      qui se libère ? » donnent Oui et Non ; une demande polie est reconnue après une virgule.
+      « Tu viens ou tu viens pas ? » donne Oui et Non. Le 8 sur 10 du 29 décembre
+      décrit les boutons d'avant la T66 et la T67.
+    - *Mesure sur le DEV (95 phrases)*, pour décrire et non pour régler. Modèle A : 5 vraies
+      consignes trouvées sur 8, 12 fausses ; 17 questions sur 20, 5 fausses ; macro-F1 0,543.
+      Type affiché : 2 vraies consignes sur 8, 1 fausse ; 16 questions sur 20, 0 fausse ;
+      macro-F1 0,565. « Consigne » est donc juste 2 fois sur 3 affichées, contre 5 sur 17 : c'est mieux, mais
+      il y a trop peu de cas pour conclure. **On perd une question**, alors que nos gates
+      refusent toute baisse des questions, l'erreur la plus grave : écart assumé aussi.
+      Le découpage donne toujours 97 cartes : la référence de la dérive reste valable.
+    - *Whisper oublie des « ? »* : dans 15 scènes lues à voix haute, environ 23 questions sur 42
+      sont arrivées comme des questions. Essai d'une phrase d'amorce ponctuée (`hotwords`),
+      avec une règle fixée avant : 4 « ? » gardés sur 6 au lieu de 5 sur une voix, WER de 0,098
+      au lieu de 0,080 sur l'autre. L'amorce n'est pas retenue, le réglage ne change pas.
+    - *Limites* : des listes de mots, sans analyse grammaticale. « Tu fermes la porte. » n'est
+      pas reconnue. Les coupes des textes longs tombent parfois au milieu d'une idée.
   - Limite : dans « X ou Y », X est coupé au nombre de mots de Y, donc « une ou deux
     valises » donne encore un bouton maladroit.
   - Des phrases essayées par l'équipe ont servi à écrire ces règles : elles ne
