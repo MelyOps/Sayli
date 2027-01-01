@@ -215,8 +215,10 @@ pas servir seul pour une décision médicale, juridique ou une urgence.
 - **Un accent** a semblé plus difficile pour une seule personne. C'est une
   observation, pas une mesure.
 - **Le modèle voit trop de consignes.** Sur les 95 phrases du DEV, le modèle A annonce
-  17 consignes : 5 sont justes, sur 8 vraies consignes. Une info ou une phrase hors
-  catégorie peut donc recevoir les boutons d'une consigne.
+  17 consignes : 5 sont justes, sur 8 vraies consignes. La page corrige donc le type
+  affiché avec des règles de mots (« Ferme… », « il faudrait… »). Une consigne dite sans
+  ces mots (« Tu fermes la porte. ») peut s'afficher en info : la phrase entière reste
+  visible, et « Je m'en occupe » est proposé si le modèle avait vu une consigne.
 - **Info et hors catégorie sont souvent confondues**, mais cela ne change pas les boutons :
   les deux ont les mêmes. Seule exception : une info pratique (« demain », « travaux »…)
   propose « Merci de me prévenir ».

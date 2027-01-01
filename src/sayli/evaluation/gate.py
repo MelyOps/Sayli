@@ -28,6 +28,7 @@ from sklearn.metrics import accuracy_score, f1_score, recall_score
 from sayli.evaluation.kappa import ETIQUETTES
 from sayli.modele.export import FICHIER_MODELE, charger, sha256
 from sayli.modele.hybride import ModeleHybride, RegleR0, classer
+from sayli.produit.type_affiche import type_affiche
 from sayli.texte import normaliser
 
 MARGE = 0.05
@@ -151,9 +152,24 @@ def _ecrire(chemin: Path, resultat: dict, exclusif: bool = False) -> None:
         f.write(json.dumps(resultat, ensure_ascii=False, indent=2) + "\n")
 
 
+class _Affichage:
+    """Ce que la page montre (T67) : l'étiquette du modèle, puis les règles d'affichage."""
+
+    def __init__(self, modele):
+        self.modele = modele
+
+    def predict(self, textes: list[str]) -> list[str]:
+        etiquettes = self.modele.predict(textes)
+        return [type_affiche(str(e), t) for e, t in zip(etiquettes, textes, strict=True)]
+
+
 def resume_final(resultat: dict) -> str:
     """Une ligne par groupe, le nombre de phrases à côté de chaque score."""
     groupes = [("total", resultat["total"]), *resultat.get("par_source", {}).items()]
+    if "affichage" in resultat:
+        affichage = resultat["affichage"]
+        groupes.append(("type affiché, total", affichage["total"]))
+        groupes += [(f"type affiché, {s}", m) for s, m in affichage.get("par_source", {}).items()]
     lignes = [
         f"Jeu scellé ouvert le {resultat['date']} · modèle {resultat['sha256_modele'][:12]}"
         f" · jeu {resultat['sha256_jeu'][:12]}"
@@ -172,7 +188,8 @@ def ouvrir_scelle(
 ) -> dict:
     """Une seule ouverture par PC. Ordre : calcul complet, écritures, puis affichage.
 
-    Avec `hybride`, la règle « ? » passe d'abord, le modèle fait le reste.
+    Avec `hybride`, la règle « ? » passe d'abord, le modèle fait le reste. Le score du type
+    affiché (T67) est alors calculé en même temps : c'est un score secondaire.
     """
     if marqueur.exists():
         raise FileExistsError(f"{marqueur} existe déjà : le jeu scellé a déjà été ouvert.")
@@ -182,6 +199,8 @@ def ouvrir_scelle(
         modele = ModeleHybride(modele)
     textes, attendus, sources = lire_jeu(jeu)
     scores = evaluer_par_source(modele, textes, attendus, sources)
+    if hybride:
+        scores["affichage"] = evaluer_par_source(_Affichage(modele), textes, attendus, sources)
     maintenant = datetime.now(UTC)
     sha_jeu = sha256(jeu)
     resultat = {

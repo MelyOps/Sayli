@@ -237,19 +237,19 @@ SAIS_OU = [
 ]
 
 POLITESSES = [
-    ("Bonjour.", ["Bonjour"]),
-    ("Bonjour madame !", ["Bonjour"]),
-    ("Bonjour à tous.", ["Bonjour"]),
-    ("Bonsoir monsieur.", ["Bonsoir"]),
-    ("Salut !", ["Salut"]),
-    ("Coucou", ["Salut"]),
+    ("Bonjour.", ["Bonjour", "Bonjour, vous allez bien ?"]),
+    ("Bonjour madame !", ["Bonjour", "Bonjour, vous allez bien ?"]),
+    ("Bonjour à tous.", ["Bonjour", "Bonjour, vous allez bien ?"]),
+    ("Bonsoir monsieur.", ["Bonsoir", "Bonsoir, vous allez bien ?"]),
+    ("Salut !", ["Salut", "Salut, ça va ?"]),
+    ("Coucou", ["Salut", "Salut, ça va ?"]),
     ("Au revoir.", ["Au revoir", "Bonne journée"]),
-    ("Bonne journée, madame.", ["Au revoir", "Bonne journée"]),
+    ("Bonne journée, madame.", ["Merci, vous aussi", "Bonne journée", "Au revoir"]),
     ("Merci.", ["De rien", "Avec plaisir"]),
     ("Merci beaucoup !", ["De rien", "Avec plaisir"]),
-    ("Bonjour, tout le monde.", ["Bonjour"]),
-    ("Bonsoir tout le monde !", ["Bonsoir"]),
-    ("Salut tout le monde", ["Salut"]),
+    ("Bonjour, tout le monde.", ["Bonjour", "Bonjour, vous allez bien ?"]),
+    ("Bonsoir tout le monde !", ["Bonsoir", "Bonsoir, vous allez bien ?"]),
+    ("Salut tout le monde", ["Salut", "Salut, ça va ?"]),
     ("Merci beaucoup tout le monde !", ["De rien", "Avec plaisir"]),
     ("Au revoir tout le monde.", ["Au revoir", "Bonne journée"]),
 ]
@@ -502,8 +502,8 @@ def test_politesse_avec_une_demande_garde_ses_boutons():
     ]
 
 
-def test_politesse_ne_change_pas_une_question():
-    assert boutons("question", "Bonjour ?")[:2] == ["Oui", "Non"]
+def test_politesse_en_question_garde_ses_reponses():
+    assert boutons("question", "Bonjour ?")[0] == "Bonjour"
 
 
 # --- Tu / vous ---
