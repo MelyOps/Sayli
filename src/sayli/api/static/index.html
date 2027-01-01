@@ -3,63 +3,209 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Sayli</title>
+  <meta name="color-scheme" content="light dark">
+  <title>Sayli · de la voix aux réponses</title>
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+  <script src="/static/theme.js"></script>
   <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/infos.js" defer></script>
   <script src="/static/app.js" defer></script>
 </head>
 <body>
-  <a class="evitement" href="#cartes">Aller aux cartes</a>
+  <!-- Toutes les icônes, avec le même trait. Utilisées par <use href="#i-…">. -->
+  <svg class="icones" aria-hidden="true" focusable="false">
+    <symbol id="i-micro" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></symbol>
+    <symbol id="i-fichier" viewBox="0 0 24 24"><path d="M12 15.5V4M7.5 8.5L12 4l4.5 4.5M4.5 15.5v3a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-3"/></symbol>
+    <symbol id="i-cadenas" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></symbol>
+    <symbol id="i-exemple" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l5.5 3.5-5.5 3.5z"/></symbol>
+    <symbol id="i-question" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.1.9-1.1 1.8M12 16.8v.1"/></symbol>
+    <symbol id="i-consigne" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12.2l2.8 2.8L16 9.5"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.1"/></symbol>
+    <symbol id="i-hors_categorie" viewBox="0 0 24 24"><path d="M6 4.5h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-4.5 3.5v-3.5H6a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2z"/></symbol>
+    <symbol id="i-ecrit" viewBox="0 0 24 24"><path d="M4.5 19.5l1-4L16 5l3 3L8.5 18.500z"/></symbol>
+    <symbol id="i-calendrier" viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="15" rx="2"/><path d="M4 10h16M8.5 3v4M15.5 3v4"/></symbol>
+    <symbol id="i-liste" viewBox="0 0 24 24"><path d="M4 6.500l1.3 1.300L8 5.200M4 16.500l1.3 1.300L8 15.200M12 6.500h8M12 16.500h8"/></symbol>
+    <symbol id="i-garder" viewBox="0 0 24 24"><path d="M7 4h10v16l-5-3.500L7 20z"/></symbol>
+    <symbol id="i-phrases" viewBox="0 0 24 24"><path d="M5 5h14a1.5 1.5 0 0 1 1.5 1.500v8A1.5 1.5 0 0 1 19 16h-7l-4.5 4v-4H5a1.5 1.5 0 0 1-1.5-1.500v-8A1.5 1.5 0 0 1 5 5zM8 9h8M8 12h5"/></symbol>
+    <symbol id="i-voix" viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 18.500v-13L7.5 9.500zM15.5 9a4 4 0 0 1 0 6M18 6.500a7.5 7.5 0 0 1 0 11"/></symbol>
+    <symbol id="i-montrer" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M10 7.500h4M10 11h4"/></symbol>
+    <symbol id="i-supprimer" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.500h5V7M6.5 7l1 13h9l1-13M10 11v5.500M14 11v5.5"/></symbol>
+    <symbol id="i-repeter" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.300L20 9.300M20 4.500v4.800h-4.8"/></symbol>
+    <symbol id="i-fermer" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-horloge" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></symbol>
+    <symbol id="i-lieu" viewBox="0 0 24 24"><path d="M12 21s6.5-5.8 6.5-11a6.5 6.5 0 0 0-13 0c0 5.2 6.5 11 6.5 11z"/><circle cx="12" cy="10" r="2.3"/></symbol>
+    <symbol id="i-soleil" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.600l1.4 1.400M17 17l1.4 1.400M18.4 5.600L17 7M7 17l-1.4 1.4"/></symbol>
+    <symbol id="i-lune" viewBox="0 0 24 24"><path d="M19.5 14.500A8 8 0 0 1 9.5 4.500a8 8 0 1 0 10 10z"/></symbol>
+  </svg>
 
-  <header>
+  <a class="evitement" href="#contenu">Aller au contenu</a>
+
+  <header class="entete">
+    <!-- Le logo : deux bulles qui se répondent, et qui forment un S. -->
+    <svg class="logo" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+      <path fill="#2F5BEA" d="M14 4h20a10 10 0 0 1 10 10v11a10 10 0 0 1-10 10H17L4 46V14A10 10 0 0 1 14 4z"/>
+      <path fill="#FF7A59" d="M50 60H30a10 10 0 0 1-10-10V39a10 10 0 0 1 10-10h17l13-11v32a10 10 0 0 1-10 10z"/>
+    </svg>
     <h1>Sayli</h1>
-    <p>Ce qui est dit devient des cartes. Vous choisissez votre réponse.</p>
+    <p class="promesse">Ce qu'on vous dit devient des cartes. Vous répondez en un clic.</p>
+    <div class="reglages" role="group" aria-label="Affichage">
+      <button type="button" id="taille-moins" class="rond" aria-label="A− : texte plus petit">A−</button>
+      <button type="button" id="taille-plus" class="rond" aria-label="A+ : texte plus grand">A+</button>
+      <button type="button" id="theme" class="rond" aria-label="Passer en mode sombre">
+        <svg class="icone pour-clair" aria-hidden="true"><use href="#i-lune"/></svg>
+        <svg class="icone pour-sombre" aria-hidden="true"><use href="#i-soleil"/></svg>
+      </button>
+    </div>
   </header>
 
   <main>
-    <section aria-labelledby="titre-ecouter">
-      <h2 id="titre-ecouter">Écouter</h2>
-      <div class="actions">
-        <button type="button" id="enregistrer" class="principal" aria-pressed="false">
-          Enregistrer
-        </button>
-        <input type="file" id="fichier" accept="audio/*" class="cache-visuel">
-        <label class="bouton" for="fichier">Envoyer un fichier audio</label>
-      </div>
-      <p class="aide">2 minutes ou 10 Mo au maximum. L'audio n'est jamais gardé.</p>
-      <!-- Pas de zone live ici : le niveau change sans arrêt. Seul #etat est annoncé. -->
-      <p id="niveau" class="niveau" hidden></p>
+  <div class="onglets" role="tablist" aria-label="Parties de Sayli">
+    <button type="button" role="tab" id="onglet-ecouter" aria-controls="panneau-ecouter" aria-selected="true">
+      <svg class="icone" aria-hidden="true"><use href="#i-micro"/></svg><span>Écouter</span></button>
+    <button type="button" role="tab" id="onglet-phrases" aria-controls="panneau-phrases" aria-selected="false" tabindex="-1">
+      <svg class="icone" aria-hidden="true"><use href="#i-phrases"/></svg><span>Mes phrases</span></button>
+    <button type="button" role="tab" id="onglet-rdv" aria-controls="panneau-rdv" aria-selected="false" tabindex="-1">
+      <svg class="icone" aria-hidden="true"><use href="#i-calendrier"/></svg><span>Rendez-vous<span id="nombre-rdv"></span></span></button>
+    <button type="button" role="tab" id="onglet-afaire" aria-controls="panneau-afaire" aria-selected="false" tabindex="-1">
+      <svg class="icone" aria-hidden="true"><use href="#i-liste"/></svg><span>À faire<span id="nombre-afaire"></span></span></button>
+  </div>
 
-      <form id="formulaire-texte">
-        <label for="texte">Ou écrivez une phrase</label>
-        <div class="actions">
-          <input type="text" id="texte" maxlength="5000" autocomplete="off">
-          <button type="submit">Analyser</button>
+  <div id="contenu" tabindex="-1">
+    <!-- ===== Écouter ===== -->
+    <div role="tabpanel" id="panneau-ecouter" aria-labelledby="onglet-ecouter">
+      <section class="bloc entree" aria-label="Donner quelque chose à lire à Sayli">
+        <div class="entree-voix">
+          <!-- Le nom du bouton change (Enregistrer, Arrêter) : pas d'aria-pressed en plus,
+               sinon le lecteur d'écran annoncerait deux états. -->
+          <button type="button" id="enregistrer" class="micro">
+            <svg class="icone icone-micro" aria-hidden="true"><use href="#i-micro"/></svg>
+            <svg class="icone icone-stop" aria-hidden="true"><use href="#i-stop"/></svg>
+            <span id="enregistrer-texte">Enregistrer</span>
+          </button>
+          <!-- Ni le temps ni le niveau ne sont annoncés : ils changent sans arrêt. -->
+          <p id="ecoute" class="ecoute" hidden>J'écoute ·
+            <span id="temps" role="timer" aria-label="Temps écoulé"></span>
+            <span id="niveau" class="niveau"></span></p>
+          <div class="choix-fichier">
+            <input type="file" id="fichier" accept="audio/*" class="cache-visuel">
+            <label class="bouton" for="fichier">
+              <svg class="icone" aria-hidden="true"><use href="#i-fichier"/></svg>Envoyer un fichier audio</label>
+          </div>
+          <p class="note"><svg class="icone" aria-hidden="true"><use href="#i-cadenas"/></svg>
+            <span>L'audio n'est jamais gardé. 2 minutes ou 10 Mo au maximum.</span></p>
         </div>
-      </form>
-    </section>
 
-    <section aria-labelledby="titre-cartes">
-      <h2 id="titre-cartes">Cartes</h2>
-      <p id="etat" role="status"></p>
-      <div id="cartes" aria-live="polite" tabindex="-1"></div>
-    </section>
+        <form id="formulaire-texte" class="entree-texte">
+          <label for="texte">Ou écrivez une phrase</label>
+          <textarea id="texte" rows="3" maxlength="5000" autocomplete="off"></textarea>
+          <div class="ligne">
+            <button type="submit" class="accent">Analyser</button>
+            <button type="button" id="exemple" class="lien">
+              <svg class="icone" aria-hidden="true"><use href="#i-exemple"/></svg>Essayer un exemple</button>
+          </div>
+        </form>
 
-    <section id="section-gardees" aria-labelledby="titre-gardees" hidden>
-      <h2 id="titre-gardees">Cartes gardées</h2>
-      <p class="aide">Elles restent sur cet appareil et s'effacent au bout de 7 jours.</p>
-      <ul id="gardees"></ul>
-      <button type="button" id="tout-effacer">Tout effacer</button>
-    </section>
+        <p id="etat" class="etat" role="status" data-genre="discret"></p>
+      </section>
+
+      <section aria-labelledby="titre-cartes">
+        <div class="titre-ligne" id="tete-cartes">
+          <h2 id="titre-cartes">Cartes</h2>
+          <p id="resume" class="doux"></p>
+          <button type="button" id="effacer" class="lien" hidden>Effacer</button>
+        </div>
+        <div id="aucune-carte" class="vide">
+          <p>Vos cartes apparaîtront ici. Chaque phrase devient une carte, avec son type :</p>
+          <ul class="legende">
+            <li data-type="question"><svg class="icone" aria-hidden="true"><use href="#i-question"/></svg>
+              <span><strong>Question</strong> On attend votre réponse.</span></li>
+            <li data-type="consigne"><svg class="icone" aria-hidden="true"><use href="#i-consigne"/></svg>
+              <span><strong>Consigne</strong> Il y a quelque chose à faire.</span></li>
+            <li data-type="info"><svg class="icone" aria-hidden="true"><use href="#i-info"/></svg>
+              <span><strong>Info</strong> C'est bon à savoir.</span></li>
+            <li data-type="hors_categorie"><svg class="icone" aria-hidden="true"><use href="#i-hors_categorie"/></svg>
+              <span><strong>Discussion</strong> Bonjour, merci, bavardage.</span></li>
+          </ul>
+        </div>
+        <div id="cartes" class="grille" aria-live="polite"></div>
+      </section>
+
+      <button type="button" id="repeter" class="flottant">
+        <svg class="icone" aria-hidden="true"><use href="#i-repeter"/></svg><span id="repeter-texte">Vous pouvez répéter ?</span></button>
+    </div>
+
+    <!-- ===== Mes phrases ===== -->
+    <div role="tabpanel" id="panneau-phrases" aria-labelledby="onglet-phrases" hidden>
+      <div class="deux-colonnes">
+        <section aria-labelledby="titre-phrases">
+          <h2 id="titre-phrases">Mes phrases</h2>
+          <p class="doux">Prêtes à dire ou à montrer. Elles restent dans cet appareil.</p>
+          <ul id="liste-phrases" class="liste"></ul>
+          <p id="phrases-vide" class="vide" hidden>Aucune phrase. Ajoutez la première ci-dessous.</p>
+          <form id="formulaire-phrase">
+            <label for="nouvelle-phrase">Nouvelle phrase</label>
+            <div class="ligne">
+              <input type="text" id="nouvelle-phrase" maxlength="200" autocomplete="off">
+              <button type="submit">Ajouter une phrase</button>
+            </div>
+          </form>
+        </section>
+        <section class="bloc" aria-labelledby="titre-dire">
+          <h2 id="titre-dire">Écrire et dire</h2>
+          <p class="doux">Écrivez ce que vous voulez : l'appareil le dit à voix haute.</p>
+          <form id="formulaire-dire">
+            <label for="message">Votre phrase</label>
+            <textarea id="message" rows="3" maxlength="500" autocomplete="off"></textarea>
+            <div class="ligne">
+              <button type="submit" class="principal">
+                <svg class="icone" aria-hidden="true"><use href="#i-voix"/></svg>Dire</button>
+            </div>
+          </form>
+        </section>
+      </div>
+    </div>
+
+    <!-- ===== Rendez-vous ===== -->
+    <div role="tabpanel" id="panneau-rdv" aria-labelledby="onglet-rdv" hidden>
+      <h2>Rendez-vous</h2>
+      <p class="doux">Les dates trouvées dans vos cartes. Cette liste s'efface quand vous fermez la page :
+        ajoutez une date à votre calendrier pour la garder.</p>
+      <p id="rdv-vide" class="vide">Aucune date pour le moment. Quand une carte contient une date, elle apparaît ici.</p>
+      <ul id="liste-rdv" class="liste"></ul>
+    </div>
+
+    <!-- ===== À faire ===== -->
+    <div role="tabpanel" id="panneau-afaire" aria-labelledby="onglet-afaire" hidden>
+      <h2>À faire</h2>
+      <p class="doux">Les consignes que vous avez ajoutées. Elles restent dans cet appareil.</p>
+      <p id="afaire-vide" class="vide">Rien à faire. Sur une carte Consigne, touchez « Ajouter à ma liste ».</p>
+      <ul id="liste-afaire" class="liste"></ul>
+
+      <section id="section-gardees" aria-labelledby="titre-gardees" hidden>
+        <h2 id="titre-gardees">Cartes gardées</h2>
+        <p class="doux">Elles s'effacent au bout de 7 jours.</p>
+        <ul id="gardees" class="liste"></ul>
+        <button type="button" id="tout-effacer">Tout effacer</button>
+      </section>
+    </div>
+  </div>
   </main>
 
-  <dialog id="reponse" aria-labelledby="reponse-texte">
-    <p id="reponse-texte" class="reponse-geante"></p>
-    <form id="formulaire-autre" hidden>
-      <label for="autre">Votre réponse</label>
-      <input type="text" id="autre" maxlength="200" autocomplete="off">
-      <button type="submit">Afficher</button>
+  <!-- Hors des onglets : annoncés et visibles partout. -->
+  <p id="alerte" class="cache-visuel" aria-live="assertive"></p>
+  <p id="avis" class="avis" role="status"></p>
+
+  <!-- À montrer à la personne en face : à l'endroit, fond blanc, même en mode sombre. -->
+  <dialog id="ecran-montrer" class="ecran-montrer" aria-labelledby="phrase-montree">
+    <button type="button" id="montrer-fermer" class="rond" aria-label="Fermer">
+      <svg class="icone" aria-hidden="true"><use href="#i-fermer"/></svg></button>
+    <p id="phrase-montree" class="phrase-montree"></p>
+    <form id="formulaire-montrer" class="a-vous">
+      <label for="reponse-personne">À vous : écrivez votre réponse ici</label>
+      <textarea id="reponse-personne" rows="4" maxlength="1000" autocomplete="off"></textarea>
+      <button type="submit" class="principal">Ajouter aux cartes</button>
     </form>
-    <button type="button" id="fermer">Fermer</button>
   </dialog>
 </body>
 </html>
