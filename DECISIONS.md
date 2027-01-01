@@ -796,14 +796,25 @@ Décisions du 8 décembre 2026.
   - *Police.* Atkinson Hyperlegible (Braille Institute), dessinée pour être lisible. Licence
     SIL OFL 1.1, gardée dans `static/fonts/OFL.txt`. Elle est servie par Sayli : rien n'est
     chargé depuis Internet. Repli sur la police du système.
-  - *Palette.* Un bleu principal, et une couleur ET une bordure par type : question bleue et
-    pleine, consigne orange et double, info verte à tirets, hors catégorie violette à points.
-    Le type est aussi écrit : la couleur n'est jamais seule à le dire.
-  - *Contrastes.* Textes : au moins 6,6:1 en clair comme en sombre (minimum visé : 4,5:1).
-    Contours des boutons : au moins 4,3:1 (minimum visé : 3:1). `tests/test_contrastes.py`
-    les recalcule à chaque fois.
-  - *Micro.* Le nom du bouton change (Enregistrer, Arrêter), sans `aria-pressed` en plus :
-    un seul état est annoncé. Le temps écoulé est affiché mais pas lu.
+  - *Palette.* Fond #F4F6FB, texte #121A2B, bleu #2F5BEA, corail #FF7A59. Une couleur ET un
+    trait par type : question bleue et pleine, consigne orange et double, info verte à
+    tirets, hors catégorie violette à points. Le type est aussi écrit. Le corail est trop
+    clair pour du texte sur blanc : il sert seulement aux fonds et aux cadres.
+  - *Contrastes.* Minimum visé : 4,5:1 pour les textes, 3:1 pour les contours.
+    `tests/test_contrastes.py` les recalcule à chaque fois.
+  - *Une conversation.* Les cartes sont à gauche, mes réponses à droite. Une réponse n'est
+    plus affichée en plein écran : elle est dite par le téléphone, et « Montrer » l'affiche
+    en grand.
+  - *Voix.* Seulement une voix française installée dans l'appareil : certaines voix de
+    navigateur envoient le texte à un serveur. Sans voix locale, la réponse est juste
+    affichée. Le micro se met en pause pendant que le téléphone parle.
+  - *Dans le téléphone.* La liste « À faire », les phrases prêtes et les réglages sont dans
+    `localStorage`. La conversation n'est jamais stockée ; seule une consigne ajoutée à la
+    liste par la personne y est gardée. Le fichier `.ics` est fabriqué dans le navigateur.
+  - *Dates.* Des règles simples, qui peuvent se tromper : la date comprise est toujours
+    écrite à côté du bouton « Ajouter au calendrier ». Le texte de la carte n'est pas réécrit.
+  - *Micro.* Rouge tout le temps. Le nom du bouton change (Écouter, Arrêter), sans
+    `aria-pressed` en plus. Le temps écoulé est affiché mais pas lu.
   - *Limite.* axe ne voit qu'une partie des problèmes : l'audit T50 reste à faire.
 
 ## Documentation
