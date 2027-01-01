@@ -854,6 +854,10 @@ Décisions du 8 décembre 2026.
   - *Une conversation.* Les cartes sont à gauche, mes réponses à droite. Une réponse n'est
     plus affichée en plein écran : elle est dite par le téléphone, et « Montrer » l'affiche
     en grand.
+  - *Peu de boutons.* 3 réponses au plus par carte, les autres derrière « Plus… ». « Répéter »
+    est un seul bouton, dans la barre du bas, et répond à la dernière carte. L'API ne change
+    pas : c'est la page qui trie. Une carte qui a sa réponse ne montre plus que son étiquette
+    et son texte ; le calendrier et la liste disparaissent donc avec les réponses.
   - *Voix.* Seulement une voix française installée dans l'appareil : certaines voix de
     navigateur envoient le texte à un serveur. Sans voix locale, la réponse est juste
     affichée. Le micro se met en pause pendant que le téléphone parle.
@@ -861,7 +865,8 @@ Décisions du 8 décembre 2026.
     `localStorage`. La conversation n'est jamais stockée ; seule une consigne ajoutée à la
     liste par la personne y est gardée. Le fichier `.ics` est fabriqué dans le navigateur.
   - *Dates.* Des règles simples, qui peuvent se tromper : la date comprise est toujours
-    écrite à côté du bouton « Ajouter au calendrier ». Le texte de la carte n'est pas réécrit.
+    écrite à côté du bouton « Ajouter au calendrier ». Si le jour écrit ne correspond pas
+    (« mardi 14 » alors que le 14 est un jeudi), un avertissement s'affiche. Le texte de la carte n'est pas réécrit.
   - *Micro.* Rouge tout le temps. Le nom du bouton change (Écouter, Arrêter), sans
     `aria-pressed` en plus. Le temps écoulé est affiché mais pas lu.
   - *Limite.* axe ne voit qu'une partie des problèmes : l'audit T50 reste à faire.
