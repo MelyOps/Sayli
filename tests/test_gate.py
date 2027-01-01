@@ -180,11 +180,30 @@ def test_final_hybride_applique_la_regle_d_abord(tmp_path, capsys):
     assert "hybride" in capsys.readouterr().out
 
 
+def test_final_hybride_donne_aussi_le_score_du_type_affiche(tmp_path, capsys):
+    jeu = tmp_path / "invente.csv"
+    jeu.write_text(
+        "texte,attendu,source\n"
+        "Le bus est parti.,info,vecue\nPose le sac ici.,consigne,vecue\nTu dors ?,question,vecue\n",
+        encoding="utf-8",
+    )
+    faux = {"Le bus est parti.": "consigne", "Pose le sac ici.": "consigne"}
+    exporter(FauxModele(faux), tmp_path / "m")
+    r = main([*args_final(tmp_path, tmp_path / "m", jeu), "--hybride"])
+    assert r["total"]["exactitude"] == pytest.approx(2 / 3)
+    assert r["affichage"]["total"]["exactitude"] == pytest.approx(1.0)
+    assert r["affichage"]["par_source"]["vecue"]["n"] == 3
+    affiche = capsys.readouterr().out
+    assert "type affiché, total (n = 3)" in affiche
+    assert "bus" not in affiche
+
+
 def test_final_sans_hybride_garde_le_modele_seul(tmp_path):
     jeu = ecrire_scelle(tmp_path / "invente.csv", avec_source=False)
     exporter(FauxModele(table("p3", "p4")), tmp_path / "m")
     r = main(args_final(tmp_path, tmp_path / "m", jeu))
     assert r["hybride"] is False
+    assert "affichage" not in r
     assert r["total"]["rappel_question"] == pytest.approx(0.0)
 
 

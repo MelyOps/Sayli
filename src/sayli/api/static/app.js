@@ -28,6 +28,13 @@ const champAutre = document.getElementById("autre");
 const sectionGardees = document.getElementById("section-gardees");
 const listeGardees = document.getElementById("gardees");
 
+const TYPES = {
+  question: "Question",
+  consigne: "Consigne",
+  info: "Info",
+  hors_categorie: "Discussion",
+};
+
 let garderActif = false;
 
 function annoncer(message) {
@@ -75,7 +82,7 @@ function afficherCartes(cartes) {
   for (const carte of cartes) {
     const article = element("article", undefined, "carte");
     article.append(element("p", carte.texte, "carte-texte"));
-    article.append(element("p", "Type : " + carte.etiquette.replace("_", " "), "carte-etiquette"));
+    article.append(element("p", "Type : " + TYPES[carte.type_affiche], "carte-etiquette"));
     const reponses = element("div", undefined, "reponses");
     reponses.setAttribute("role", "group");
     reponses.setAttribute("aria-label", "Réponses possibles");
@@ -262,7 +269,7 @@ async function garderCarte(carte, bouton) {
   const reponse = await fetch("/garder", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ texte: carte.texte, etiquette: carte.etiquette }),
+    body: JSON.stringify({ texte: carte.texte, etiquette: carte.type_affiche }),
   });
   if (!reponse.ok) {
     annoncer(await erreurLisible(reponse));

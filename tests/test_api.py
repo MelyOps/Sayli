@@ -151,6 +151,7 @@ def test_analyser_question_fermee():
         {
             "texte": "Tu viens ce soir ?",
             "etiquette": "question",
+            "type_affiche": "question",
             "boutons": [
                 "Oui",
                 "Non",
@@ -202,7 +203,12 @@ def test_analyser_registre_de_tout_l_enregistrement():
 def test_analyser_sans_tu_ni_vous_donne_vous():
     texte = "Bonjour madame. Le docteur a vingt minutes de retard."
     cartes = client().post("/analyser", json={"texte": texte}).json()
-    assert cartes[0]["boutons"] == ["Bonjour", "Autre…", "Vous pouvez répéter ?"]
+    assert cartes[0]["boutons"] == [
+        "Bonjour",
+        "Bonjour, vous allez bien ?",
+        "Autre…",
+        "Vous pouvez répéter ?",
+    ]
     assert cartes[1]["boutons"] == [
         "Ah bon ?",
         "Ah mince",
@@ -230,7 +236,7 @@ def test_heures_dates_et_doses_telles_quelles(phrase):
 def test_sayli_propose_des_boutons_sans_choisir():
     """Chaque carte rend la liste des choix ; aucune réponse n'est choisie à sa place."""
     for carte in client().post("/analyser", json={"texte": "Tu viens ce soir ?"}).json():
-        assert set(carte) == {"texte", "etiquette", "boutons"}
+        assert set(carte) == {"texte", "etiquette", "type_affiche", "boutons"}
         assert len(carte["boutons"]) >= 2
 
 

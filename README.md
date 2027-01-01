@@ -64,9 +64,12 @@ répondre prend du temps.
    (un générique de sous-titres), elle est écartée. Sans aucune carte, la page affiche
    « Je n'ai rien entendu. Vérifiez le micro, puis réessayez. » Pendant
    l'enregistrement, elle dit si du son arrive.
-2. **Découper et classer** : chaque phrase devient une carte (question, consigne, info
-   ou hors catégorie). On coupe après « . », « ? » ou « ! », quand la personne fait une
-   pause, et, au-delà de 20 mots, à la virgule la plus proche du milieu. Une carte n'est
+2. **Découper et classer** : chaque phrase devient une carte. Le modèle lui donne une
+   étiquette (question, consigne, info ou hors catégorie), puis des règles de mots
+   vérifient le type affiché. « Hors catégorie » s'affiche « Discussion ». On coupe après
+   « . », « ? » ou « ! », quand la personne fait une pause, et, au-delà de 20 mots, à la
+   virgule la plus proche du milieu. Au-delà de 30 mots sans ponctuation, on coupe avant
+   une majuscule ou un mot de liaison (« du coup », « parce que »). Une carte n'est
    jamais coupée entre un nombre et son mot (« 9 heures »).
 3. **Répondre** : des boutons adaptés. La réponse choisie s'affiche en grand, pour la
    montrer à la personne en face ; « Autre… » permet d'écrire sa propre réponse.
@@ -218,17 +221,20 @@ pas servir seul pour une décision médicale, juridique ou une urgence.
 - **Un accent** a semblé plus difficile pour une seule personne. C'est une
   observation, pas une mesure.
 - **Le modèle voit trop de consignes.** Sur les 95 phrases du DEV, le modèle A annonce
-  17 consignes : 5 sont justes, sur 8 vraies consignes. Une info ou une phrase hors
-  catégorie peut donc recevoir les boutons d'une consigne.
-- **Info et hors catégorie sont souvent confondues**, mais cela ne change pas les boutons :
-  les deux ont les mêmes. Seule exception : une info pratique (« demain », « travaux »…)
-  propose « Merci de me prévenir ».
+  17 consignes : 5 sont justes, sur 8 vraies consignes. La page corrige donc le type
+  affiché avec des règles de mots (« Ferme… », « il faudrait… »). Une consigne dite sans
+  ces mots (« Tu fermes la porte. ») peut s'afficher en info : la phrase entière reste
+  visible, et « Je m'en occupe » est proposé si le modèle avait vu une consigne.
+- **Info et hors catégorie sont souvent confondues**, mais cela change rarement les
+  boutons : les deux ont presque toujours les mêmes. Exception : une info pratique
+  (« demain », « travaux »…) propose « Merci de me prévenir ».
 - **Les demandes polies dépendent du « ? ».** Une même demande (« Tu peux fermer la
   porte ») est classée en consigne sans « ? » et en question avec « ? ». Son type et
   ses boutons dépendent donc du « ? » que Whisper écrit ou oublie. C'est un exemple
   essayé sur quelques phrases avec le modèle A, pas une mesure.
 - **Le tu ou le vous** des boutons est choisi phrase par phrase.
-- **Un récit long sans virgule ni pause** reste une seule longue carte.
+- **Un long récit sans ponctuation** est coupé avec une liste de mots de liaison. Sans
+  aucun de ces mots, il reste une seule longue carte.
 - **Le jeu de réglage (DEV) est petit** (95 phrases) : les intervalles de confiance
   sont larges.
 - **Pour lancer Sayli simplement chez soi, il faut Docker.**

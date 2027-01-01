@@ -138,7 +138,7 @@ def test_carte_question_dans_la_zone_aria_live(page):
     carte = zone.get_by_role("article")
     expect(carte).to_have_count(1)
     expect(carte.locator(".carte-texte")).to_have_text(PHRASE)
-    expect(carte.locator(".carte-etiquette")).to_have_text("Type : question")
+    expect(carte.locator(".carte-etiquette")).to_have_text("Type : Question")
     expect(carte.get_by_role("group", name="Réponses possibles")).to_be_visible()
     expect(carte.get_by_role("button")).to_have_text(BOUTONS)
     expect(page.get_by_role("status")).to_have_text("1 carte.")

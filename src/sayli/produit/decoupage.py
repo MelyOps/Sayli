@@ -6,7 +6,10 @@ On recolle les mots, puis on coupe, dans cet ordre :
 a. après un « . », un « ? » ou un « ! » (sauf « ... » et les abréviations comme « M. ») ;
 b. quand le silence entre deux mots dépasse `pause` secondes ;
 c. si une carte dépasse MOTS_MAX mots, à la virgule la plus proche du milieu, puis on
-   recommence si besoin.
+   recommence si besoin ;
+d. si une carte dépasse encore MOTS_TROP mots (T67), avant une majuscule qui ouvre une
+   phrase (« Mais », « Bon »), puis avant un mot comme « du coup » ou « parce que ». Un
+   texte dicté sans ponctuation tenait sur une seule carte.
 
 Ce qu'on ne fait jamais :
 - couper entre un nombre et son mot (« 9 heures », « 30 minutes », « à 16 h ») ;
@@ -19,8 +22,11 @@ Sans le temps de chaque mot, un mot prend les temps de son segment. Un texte tap
 de temps du tout : la règle b ne s'applique pas.
 """
 
+import re
 from collections.abc import Iterable
 from dataclasses import dataclass
+
+from sayli.modele.garde_consigne import commence_par_un_imperatif
 
 ABREVIATIONS = {"m.", "mme.", "mlle.", "dr.", "pr.", "st.", "ste.", "mr."}
 # Secondes. Un choix de départ, pas une mesure : à régler sur nos histoires inventées avec
@@ -28,6 +34,20 @@ ABREVIATIONS = {"m.", "mme.", "mlle.", "dr.", "pr.", "st.", "ste.", "mr."}
 PAUSE = 0.8
 MOTS_MAX = 20
 MOTS_MIN = 3
+MOTS_TROP = 30  # au-delà, sans ponctuation, on coupe avant un mot de liaison
+LIAISONS = (
+    "du coup", "bref", "sinon", "ah", "bah", "bon", "non mais", "au fait", "en fait",
+    "et puis", "et après", "mais", "sauf que", "alors que", "parce que", "donc", "genre",
+    "et", "quand", "si", "enfin", "écoute", "écoutez", "franchement", "est-ce que",
+)  # fmt: skip
+# Mots courants qui ouvrent une phrase. La dictée leur met une majuscule, même sans point.
+DEBUTS = frozenset(
+    "après au aussi bonjour chut d'accord déjà excusez-moi maman mamie papa papi pardon tata "
+    "tonton très "
+    "ah alors attends attendez bah bon bref c'est comme comment dis donc du elle en enfin et "
+    "euh franchement hier il ils j'ai je là mais moi non oh ok on ouais oui par parce pourquoi "
+    "puis quand qui quoi si sinon tiens toi tu vas-y voilà vous wesh".split()
+)
 
 NOMBRES_EN_LETTRES = frozenset(
     "un une deux trois quatre cinq six sept huit neuf dix onze douze treize quatorze quinze "
@@ -134,10 +154,13 @@ def _phrases(mots: list[Mot]) -> list[list[Mot]]:
     return [p for p in phrases if p]
 
 
-def _peut_couper(mots: list[Mot], i: int) -> bool:
-    """Peut-on couper juste avant le mot i ?"""
+def _peut_couper(mots: list[Mot], i: int, liaison: bool = False) -> bool:
+    """Peut-on couper juste avant le mot i ?
+
+    liaison : le mot i ouvre une idée (« à 14h | parce que »), le nombre d'avant est donc fini.
+    """
     return (
-        not _inseparables(mots[i - 1].texte, mots[i].texte)
+        (liaison or not _inseparables(mots[i - 1].texte, mots[i].texte))
         and _longueur(mots[:i]) >= MOTS_MIN
         and _longueur(mots[i:]) >= MOTS_MIN
     )
@@ -172,13 +195,68 @@ def _couper_aux_virgules(mots: list[Mot]) -> list[list[Mot]]:
     return _couper_aux_virgules(mots[:i]) + _couper_aux_virgules(mots[i:])
 
 
+def _est_une_liaison(mots: list[Mot], i: int) -> bool:
+    suite = " ".join(m.texte.lower() for m in mots[i : i + 2]) + " "
+    return suite.startswith(tuple(liaison + " " for liaison in LIAISONS))
+
+
+def _suit_une_liaison(mots: list[Mot], i: int) -> bool:
+    """« parce que | si » ou « ah | et » : le petit mot d'avant resterait seul à la fin."""
+    return _est_une_liaison(mots[:i], i - 1) or (i > 1 and _est_une_liaison(mots[:i], i - 2))
+
+
+def _debut_de_phrase(mots: list[Mot], i: int) -> bool:
+    """Une majuscule sur un mot courant (« Mais », « Bon »). Un prénom ne compte pas."""
+    texte = mots[i].texte
+    return texte[0].isupper() and (texte.lower() in DEBUTS or commence_par_un_imperatif(texte))
+
+
+def _couper_aux_majuscules(mots: list[Mot]) -> list[list[Mot]]:
+    morceaux, debut = [], 0
+    for i in range(1, len(mots)):
+        if _debut_de_phrase(mots, i) and _peut_couper(mots[debut:], i - debut):
+            morceaux.append(mots[debut:i])
+            debut = i
+    return [*morceaux, mots[debut:]]
+
+
+def _couper_au_milieu(mots: list[Mot]) -> list[list[Mot]]:
+    total = _longueur(mots)
+    if total <= MOTS_MAX:
+        return [mots]
+    coupes = [
+        i
+        for i in range(1, len(mots))
+        if _est_une_liaison(mots, i)
+        and not _suit_une_liaison(mots, i)
+        and _peut_couper(mots, i, True)
+    ]
+    if not coupes:
+        return [mots]
+    i = min(coupes, key=lambda i: abs(_longueur(mots[:i]) - total / 2))
+    return _couper_au_milieu(mots[:i]) + _couper_au_milieu(mots[i:])
+
+
+def _couper_aux_liaisons(mots: list[Mot]) -> list[list[Mot]]:
+    """Règle d : un très long passage sans ponctuation."""
+    if _longueur(mots) <= MOTS_TROP:
+        return [mots]
+    return [c for m in _couper_aux_majuscules(mots) for c in _couper_au_milieu(m)]
+
+
+def paragraphes(texte: str) -> list[str]:
+    """Un texte tapé, coupé aux retours à la ligne et aux doubles espaces avant une majuscule."""
+    return [p for p in re.split(r"\s*\n\s*|\s{2,}(?=[A-ZÀ-Ý])", texte) if p.strip()]
+
+
 def decouper(segments: list[Segment], pause: float = PAUSE) -> list[Carte]:
     cartes = []
     for phrase in _phrases([mot for segment in segments for mot in _mots(segment)]):
         question = "?" in phrase[-1].texte
         entiere = question and _longueur(phrase) <= MOTS_MAX
         for morceau in [phrase] if entiere else _couper_aux_pauses(phrase, pause):
-            for mots in [morceau] if question else _couper_aux_virgules(morceau):
-                texte = " ".join(m.texte for m in mots)
-                cartes.append(Carte(texte, mots[0].debut, mots[-1].fin))
+            for partie in [morceau] if question else _couper_aux_virgules(morceau):
+                for mots in _couper_aux_liaisons(partie):
+                    texte = " ".join(m.texte for m in mots)
+                    cartes.append(Carte(texte, mots[0].debut, mots[-1].fin))
     return cartes
