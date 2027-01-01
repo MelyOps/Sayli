@@ -138,7 +138,8 @@ function trouverRendezVous(texte, maintenant = new Date()) {
   const heure = infos.find((i) => i.genre === "heure" && !_DUREE.test(texte.slice(0, i.debut)));
   const comprise = heure ? comprendreHeure(heure.texte) : null;
   if (comprise) date.setHours(comprise.heures, comprise.minutes);
-  return { date, avecHeure: Boolean(comprise), mauvaisJour };
+  const lieu = infos.find((i) => i.genre === "lieu");
+  return { date, avecHeure: Boolean(comprise), mauvaisJour, lieu: lieu ? lieu.texte : null };
 }
 
 function _ecrireDate(date, options) {
@@ -150,6 +151,19 @@ function direRendezVous({ date, avecHeure }) {
   const jour = _ecrireDate(date, { weekday: "long", day: "numeric" });
   if (!avecHeure) return jour;
   return jour + " à " + date.getHours() + " h " + String(date.getMinutes()).padStart(2, "0");
+}
+
+// Une scène inventée chez le médecin, avec les 4 types de cartes. Son rendez-vous est un jour
+// de semaine, dans une dizaine de jours : l'exemple reste juste toute l'année.
+function phraseExemple(maintenant = new Date()) {
+  const jour = new Date(maintenant.getFullYear(), maintenant.getMonth(), maintenant.getDate() + 10);
+  while (jour.getDay() === 0 || jour.getDay() === 6) jour.setDate(jour.getDate() + 1);
+  const numero = jour.getDate() === 1 ? "1er" : jour.getDate();
+  const date = `${JOURS[jour.getDay()]} ${numero} ${MOIS[jour.getMonth()]}`;
+  return (
+    `Bonjour ! Votre rendez-vous est ${date} à 14 h 30, salle 3. ` +
+    "Apportez votre ordonnance. Vous avez mal depuis longtemps ?"
+  );
 }
 
 // Le jour écrit ne correspond pas à la date : la personne doit vérifier. Sinon : null.
@@ -186,7 +200,7 @@ function titreDeCarte(texte) {
   return propre.length <= 60 ? propre : propre.slice(0, 59).replace(/\s+\S*$/, "") + "…";
 }
 
-function fabriquerIcs(texte, { date, avecHeure }, maintenant = new Date()) {
+function fabriquerIcs(texte, { date, avecHeure, lieu }, maintenant = new Date()) {
   const deux = (n) => String(n).padStart(2, "0");
   const jour = (d) => `${d.getFullYear()}${deux(d.getMonth() + 1)}${deux(d.getDate())}`;
   const tampon = maintenant.toISOString().replace(/[-:]|\.\d+/g, "");
@@ -202,6 +216,7 @@ function fabriquerIcs(texte, { date, avecHeure }, maintenant = new Date()) {
       ? [`DTSTART:${jour(date)}T${deux(date.getHours())}${deux(date.getMinutes())}00`, "DURATION:PT1H"]
       : [`DTSTART;VALUE=DATE:${jour(date)}`]),
     `SUMMARY:${_echapper(titreDeCarte(texte))}`,
+    ...(lieu ? [`LOCATION:${_echapper(lieu)}`] : []),
     `DESCRIPTION:${_echapper(texte)}`,
     "END:VEVENT",
     "END:VCALENDAR",

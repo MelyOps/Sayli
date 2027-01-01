@@ -18,30 +18,36 @@ TEXTES = [  # (texte, fond) : 4,5:1 au moins
     ("texte-doux", "fond"),
     ("texte-doux", "surface"),
     ("sur-bleu", "bleu"),
+    ("sur-bleu", "bleu-survol"),
+    ("bleu", "fond"),
     ("bleu", "surface"),
+    ("bleu", "question-doux"),
     ("erreur", "surface"),
     ("question", "surface"),
     ("consigne", "surface"),
-    ("info", "surface"),
-    ("hors-categorie", "surface"),
-    ("sur-enregistrement", "enregistrement"),
-    ("bleu", "fond"),
+    ("question", "question-doux"),
+    ("consigne", "consigne-doux"),
+    ("info", "info-doux"),
+    ("hors-categorie", "hors-categorie-doux"),
+    ("ecrit", "ecrit-doux"),
     ("sur-marque", "marque"),
-    ("sur-bulle", "bulle"),
-    ("sur-corail", "corail"),
+    ("sur-avis", "avis"),
+    ("sur-enregistrement", "enregistrement"),
     ("montre-texte", "montre-fond"),
     ("montre-fond", "montre-bleu"),
 ]
 CONTOURS = [  # 3:1 au moins
     ("bordure", "surface"),
     ("bordure", "fond"),
+    ("info", "surface"),
+    ("hors-categorie", "surface"),
     ("montre-bordure", "montre-fond"),
 ]
 
 
 def palettes() -> dict[str, dict[str, str]]:
     """Les variables de couleur en clair, puis en sombre (le sombre remplace le clair)."""
-    clair, sombre = STYLE.read_text(encoding="utf-8").split("@media (prefers-color-scheme: dark)")
+    clair, sombre = STYLE.read_text(encoding="utf-8").split(':root[data-theme="sombre"]')
     motif = re.compile(r"--([a-z-]+): (#[0-9a-f]{6});")
     variables = dict(motif.findall(clair))
     return {"clair": variables, "sombre": variables | dict(motif.findall(sombre))}
