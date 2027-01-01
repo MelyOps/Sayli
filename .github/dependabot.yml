@@ -6,6 +6,10 @@ updates:
       interval: weekly
     open-pull-requests-limit: 3
     labels: ["devsecops"]
+    ignore:
+      # av 19 casse faster-whisper 1.2.1 (voir DECISIONS.md).
+      - dependency-name: av
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: "/"
     schedule:
