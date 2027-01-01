@@ -241,6 +241,9 @@ pas servir seul pour une décision médicale, juridique ou une urgence.
 - Lire la réponse choisie à voix haute, si la personne le veut.
 - Une application mobile avec les modèles embarqués. Il faudrait réentraîner le
   classifieur sur des données à licence ouverte.
+- Moins d'infos prises pour des consignes : une nouvelle gate, avec un critère sur la
+  précision des consignes fixé d'avance et de nouvelles phrases annotées (voir T66 dans
+  `DECISIONS.md`).
 - Une annotation à plus grande échelle, avec un outil auto-hébergé comme Label Studio.
 - Un backend Terraform distant, pour que les deux membres puissent faire un apply.
 
