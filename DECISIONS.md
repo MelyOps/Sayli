@@ -291,6 +291,26 @@ Décisions du 8 décembre 2026.
     script écrit aussi cette dernière limite dans sa sortie. Les audios incertains sont
     peut-être plus bruyants, donc plus difficiles que ceux qu'on garde. Et chaque phrase
     est transcrite seule, alors qu'en vrai Whisper entend tout l'enregistrement.
+- **Résultat (T53, 30 décembre 2026).** Mode DEV, Whisper `small`. Chiffres complets :
+  `docs/resultats/bout_en_bout_2026-12-30.json`.
+  - **Scores**, sur les 74 phrases mesurées :
+
+    | Texte classé | Macro-F1 | Questions trouvées |
+    |---|---|---|
+    | Écrit par une personne | 0,550 | 10 sur 11 |
+    | Écrit par Whisper | 0,358 | 4 sur 11 |
+
+  - **Écart** (Whisper moins personne) : -0,192, intervalle à 95 % [-0,333 ; -0,055].
+  - **Autres chiffres.** 21 phrases n'ont pas d'audio, Whisper n'entend rien sur 3,
+    il garde 4 « ? » sur 10, son taux d'erreur de mots est de 0,66, et les deux textes
+    donnent la même étiquette pour 47 % des phrases.
+  - **Ce qu'on apprend.** L'intervalle est entièrement sous 0 : la transcription coûte
+    vraiment au classement sur ces phrases. Première amélioration à faire après le
+    rendu : la transcription, avant le classifieur.
+  - **Limites.** Il n'y a que 11 vraies questions : ces chiffres sont fragiles. Les
+    audios incertains ont été écartés avant la mesure. Ces scores ne se comparent pas
+    à ceux de la gate.
+  - **Rien ne change.** Ce résultat ne change ni le modèle, ni les règles, ni les seuils.
 - **Surveillance de la dérive par PSI (T48, 28 décembre 2026).** Le PSI compare la
   répartition des cartes en production à celle du DEV. Mode d'emploi :
   `docs/surveillance.md`.

@@ -104,7 +104,9 @@ Ce que ce tableau ne prouve pas :
 - **Le DEV est petit** (95 phrases) et enrichi en consignes : les intervalles sont
   larges, et les parts d'étiquettes ne sont pas celles de la vie courante.
 - **Il est transcrit par des personnes, pas par Whisper** : il mesure le classement
-  seul. La mesure de toute la chaîne, de l'audio à l'étiquette : <À COMPLÉTER : T53>.
+  seul. La mesure de toute la chaîne, de l'audio à l'étiquette, sur les 74 phrases qui
+  ont un audio : macro-F1 de 0,550 avec le texte écrit par une personne et de 0,358
+  avec celui de Whisper ; 10 questions trouvées sur 11, puis 4 sur 11 (T53).
 - **Ce n'est pas le résultat final** : le jeu scellé n'a pas encore été ouvert
   (<À COMPLÉTER : jeux scellés>).
 - **Ce n'est pas un test avec des personnes sourdes ou malentendantes.**
