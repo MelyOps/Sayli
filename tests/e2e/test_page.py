@@ -326,6 +326,21 @@ def test_erreur_claire_et_polie(page):
     verifier_axe(page)
 
 
+def position_stable(page):
+    """Attend que la page ait fini de défiler, puis renvoie sa position.
+
+    Pas de wait_for_function : il passe par eval, que la CSP de Sayli interdit.
+    """
+    avant = None
+    for _ in range(50):
+        position = page.evaluate("scrollY")
+        if position == avant:
+            return position
+        avant = position
+        page.wait_for_timeout(100)
+    pytest.fail("La page défile encore après 5 secondes.")
+
+
 def test_le_fil_descend_sauf_si_on_est_remontee_lire(page):
     page.emulate_media(reduced_motion="reduce")
     page.set_viewport_size({"width": 390, "height": 700})
@@ -340,9 +355,8 @@ def test_le_fil_descend_sauf_si_on_est_remontee_lire(page):
 
     page.mouse.move(200, 300)
     page.mouse.wheel(0, -600)
-    page.wait_for_function("!suivreLeBas")
-    page.wait_for_timeout(300)  # la molette finit de défiler
-    avant = page.evaluate("scrollY")
+    expect(cartes.last).not_to_be_in_viewport()
+    avant = position_stable(page)
     analyser(page, [RENDEZ_VOUS])
     expect(suite).to_be_visible()
     assert page.evaluate("scrollY") == avant
