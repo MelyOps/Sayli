@@ -1,4 +1,7 @@
 # Dépendances de Sayli (versions figées)
+# av lit les fichiers audio pour faster-whisper. Sans version figée, pip prend la dernière :
+# av 19 refuse l'argument metadata_errors utilisé par faster-whisper 1.2.1 (TypeError).
+av==18.1.1
 fastapi==0.165.2
 faster-whisper==1.2.1
 huggingface_hub==2.8.0

@@ -30,6 +30,10 @@ Décisions du 8 décembre 2026.
 - **Dependabot.** Les vérifications de versions sont hebdomadaires pour pip
   et GitHub Actions. Chaque PR de mise à jour passe par la CI et une relecture
   avant la fusion.
+- **av figé en 18.1.1 (1er janvier 2027).** faster-whisper 1.2.1 utilise av pour lire
+  l’audio, sans fixer sa version. La CI a donc installé av 19.2.0, qui refuse l’argument
+  `metadata_errors` : le décodage échouait. Dependabot ignore les versions majeures
+  d’av. À revoir quand faster-whisper acceptera av 19.
 
 ## Données
 
