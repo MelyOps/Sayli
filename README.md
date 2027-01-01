@@ -96,6 +96,9 @@ A bat R0 de +0,164 en macro-F1 (intervalle à 95 % : de +0,058 à +0,261). B ne 
 pas A d'au moins 0,05 (+0,015, intervalle de +0,000 à +0,044) : A, le plus simple,
 est retenu.
 
+La fiche du modèle (données, évaluation, limites, vie privée) est dans
+[`docs/fiche_modele.md`](docs/fiche_modele.md).
+
 Ce que ce tableau ne prouve pas :
 
 - **Le DEV est petit** (95 phrases) et enrichi en consignes : les intervalles sont
