@@ -25,9 +25,18 @@ TEXTES = [  # (texte, fond) : 4,5:1 au moins
     ("info", "surface"),
     ("hors-categorie", "surface"),
     ("sur-enregistrement", "enregistrement"),
-    ("reponse-texte", "reponse-fond"),
+    ("bleu", "fond"),
+    ("sur-marque", "marque"),
+    ("sur-bulle", "bulle"),
+    ("sur-corail", "corail"),
+    ("montre-texte", "montre-fond"),
+    ("montre-fond", "montre-bleu"),
 ]
-CONTOURS = [("bordure", "surface"), ("bordure", "fond"), ("bleu", "fond")]  # 3:1 au moins
+CONTOURS = [  # 3:1 au moins
+    ("bordure", "surface"),
+    ("bordure", "fond"),
+    ("montre-bordure", "montre-fond"),
+]
 
 
 def palettes() -> dict[str, dict[str, str]]:

@@ -7,100 +7,175 @@
   <title>Sayli · de la voix aux réponses</title>
   <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
   <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/infos.js" defer></script>
   <script src="/static/app.js" defer></script>
 </head>
 <body>
-  <a class="evitement" href="#cartes">Aller aux cartes</a>
+  <a class="evitement" href="#cartes">Aller à la conversation</a>
 
   <header class="entete">
-    <img src="/static/logo.svg" alt="" width="72" height="72">
-    <div>
-      <h1>Sayli</h1>
-      <p>De la voix aux réponses, en un clic</p>
-    </div>
+    <!-- Le logo : deux bulles qui se répondent, et qui forment un S. -->
+    <svg class="logo" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+      <path fill="#2F5BEA" d="M14 4h20a10 10 0 0 1 10 10v11a10 10 0 0 1-10 10H17L4 46V14A10 10 0 0 1 14 4z"/>
+      <path fill="#FF7A59" d="M50 60H30a10 10 0 0 1-10-10V39a10 10 0 0 1 10-10h17l13-11v32a10 10 0 0 1-10 10z"/>
+    </svg>
+    <h1>Sayli</h1>
+    <button type="button" id="ouvrir-afaire">À faire <span id="nombre-afaire" hidden></span></button>
+    <button type="button" id="ouvrir-reglages" class="icone" aria-label="Réglages">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path d="M4 7h9M19 7h1M4 17h1M11 17h9" fill="none" stroke="currentColor"
+              stroke-width="2.4" stroke-linecap="round"/>
+        <circle cx="16" cy="7" r="2.8" fill="none" stroke="currentColor" stroke-width="2.4"/>
+        <circle cx="8" cy="17" r="2.8" fill="none" stroke="currentColor" stroke-width="2.4"/>
+      </svg>
+    </button>
+    <!-- Le temps change sans arrêt : il est affiché, mais pas annoncé. -->
+    <p id="ecoute" class="ecoute" hidden>J'écoute ·
+      <span id="temps" role="timer" aria-label="Temps écoulé"></span></p>
   </header>
 
   <main>
-    <section class="panneau" aria-labelledby="titre-ecouter">
-      <h2 id="titre-ecouter" class="cache-visuel">Écouter</h2>
-      <div class="ecoute">
-        <!-- Le nom du bouton change (Enregistrer, Arrêter) : pas d'aria-pressed en plus,
-             sinon le lecteur d'écran annoncerait deux états. -->
-        <button type="button" id="enregistrer" class="micro">
-          <svg class="icone-micro" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-            <rect x="8.5" y="2" width="7" height="12" rx="3.5" fill="currentColor"/>
-            <path d="M5 11a7 7 0 0 0 14 0M12 18v3.5M8.5 21.5h7" fill="none"
-                  stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-          </svg>
-          <svg class="icone-stop" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-            <rect x="4" y="4" width="16" height="16" rx="2" fill="currentColor"/>
-          </svg>
-          <span id="enregistrer-texte">Enregistrer</span>
-        </button>
-
-        <div class="suivi">
-          <!-- Ni le temps ni le niveau ne sont annoncés : ils changent sans arrêt.
-               Seul #etat est lu par le lecteur d'écran. -->
-          <p id="temps" class="temps" role="timer" aria-label="Temps écoulé" hidden></p>
-          <p id="etat" class="etat" role="status">Prêt à écouter.</p>
-          <p id="niveau" class="niveau" hidden></p>
-        </div>
-
-        <div class="choix-fichier">
-          <input type="file" id="fichier" accept="audio/*" class="cache-visuel">
-          <label class="bouton" for="fichier">Envoyer un fichier</label>
-        </div>
-        <button type="button" id="ecrire" class="choix-phrase"
-                aria-expanded="false" aria-controls="formulaire-texte">Écrire une phrase</button>
-      </div>
-
-      <form id="formulaire-texte" hidden>
-        <label for="texte">Votre phrase</label>
-        <div class="actions">
-          <input type="text" id="texte" maxlength="5000" autocomplete="off">
-          <button type="submit" class="principal">Analyser</button>
-        </div>
-      </form>
-      <p class="aide limites">Audio : 2 minutes ou 10 Mo au maximum.</p>
-    </section>
-
-    <section aria-labelledby="titre-cartes">
-      <h2 id="titre-cartes">Cartes</h2>
-      <p id="aucune-carte" class="aide">Vos cartes apparaîtront ici.</p>
-      <div id="cartes" aria-live="polite" tabindex="-1"></div>
-    </section>
-
-    <section id="section-gardees" aria-labelledby="titre-gardees" hidden>
-      <h2 id="titre-gardees">Cartes gardées</h2>
-      <p class="aide">Elles restent sur cet appareil et s'effacent au bout de 7 jours.</p>
-      <ul id="gardees"></ul>
-      <button type="button" id="tout-effacer">Tout effacer</button>
-    </section>
-
-    <section aria-labelledby="titre-aide">
-      <h2 id="titre-aide">Comment ça marche</h2>
+    <h2 class="cache-visuel">Conversation</h2>
+    <section id="accueil" class="accueil" aria-labelledby="titre-aide">
+      <h3 id="titre-aide">Comment ça marche</h3>
       <ol class="etapes">
-        <li><strong>Parler</strong> Appuyez sur le micro et laissez la personne parler.</li>
-        <li><strong>Lire les cartes</strong> Chaque phrase devient une carte, avec son type.</li>
-        <li><strong>Choisir une réponse</strong> Elle s'affiche en très grand : montrez-la.</li>
+        <li><strong>Écouter</strong> Appuyez sur le micro et laissez la personne parler.</li>
+        <li><strong>Lire</strong> Chaque phrase devient une carte, avec son type.</li>
+        <li><strong>Répondre</strong> Touchez une réponse : le téléphone la dit à voix haute.</li>
       </ol>
+      <p class="aide">L'audio n'est jamais gardé. La conversation s'efface quand vous fermez la page.</p>
     </section>
+    <div id="cartes" class="fil" aria-live="polite" tabindex="-1"></div>
+    <!-- Hors du fil : une question est annoncée tout de suite. -->
+    <p id="alerte" class="cache-visuel" aria-live="assertive"></p>
   </main>
 
-  <footer>
-    <p>L'audio n'est jamais gardé.</p>
-  </footer>
+  <section class="barre" aria-label="Répondre">
+    <button type="button" id="descendre" class="descendre" hidden>↓ Voir la suite</button>
+    <p id="etat" class="etat" role="status">Prêt à écouter.</p>
+    <p id="niveau" class="niveau" hidden></p>
 
-  <dialog id="reponse" aria-labelledby="reponse-texte">
-    <p id="reponse-texte" class="reponse-geante"></p>
-    <form id="formulaire-autre" hidden>
-      <label id="autre-titre" for="autre">Votre réponse</label>
+    <div id="puces" class="puces" role="group" aria-label="Mes phrases prêtes"></div>
+
+    <form id="formulaire-ecrire" hidden>
+      <label for="message">Votre message</label>
       <div class="actions">
-        <input type="text" id="autre" maxlength="200" autocomplete="off">
-        <button type="submit">Afficher</button>
+        <input type="text" id="message" maxlength="500" autocomplete="off">
+        <button type="submit" class="principal">Dire</button>
       </div>
     </form>
-    <button type="button" id="fermer">Fermer</button>
+
+    <div class="commandes">
+      <button type="button" id="ecrire" aria-expanded="false" aria-controls="formulaire-ecrire">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M4 20l1-4.5L16.5 4 20 7.5 8.5 19z" fill="none" stroke="currentColor"
+                stroke-width="2.2" stroke-linejoin="round"/>
+        </svg>
+        Écrire
+      </button>
+      <!-- Le nom du bouton change (Écouter, Arrêter) : pas d'aria-pressed en plus,
+           sinon le lecteur d'écran annoncerait deux états. -->
+      <button type="button" id="enregistrer" class="micro">
+        <svg class="icone-micro" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <rect x="8.5" y="2" width="7" height="12" rx="3.5" fill="currentColor"/>
+          <path d="M5 11a7 7 0 0 0 14 0M12 18v3.5M8.5 21.5h7" fill="none"
+                stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+        <svg class="icone-stop" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <rect x="4" y="4" width="16" height="16" rx="2" fill="currentColor"/>
+        </svg>
+        <span id="enregistrer-texte">Écouter</span>
+      </button>
+      <button type="button" id="montrer">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <rect x="6" y="2.5" width="12" height="19" rx="2.5" fill="none" stroke="currentColor"
+                stroke-width="2.2"/>
+          <path d="M9.5 8h5M9.5 12h5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+        </svg>
+        Montrer
+      </button>
+    </div>
+  </section>
+
+  <dialog id="panneau-phrases" class="panneau" aria-labelledby="titre-phrases">
+    <div class="panneau-tete">
+      <h2 id="titre-phrases">Mes phrases</h2>
+      <button type="button" class="icone fermer" aria-label="Fermer">✕</button>
+    </div>
+    <ul id="liste-phrases" class="liste"></ul>
+    <form id="formulaire-phrase">
+      <label for="nouvelle-phrase">Nouvelle phrase</label>
+      <div class="actions">
+        <input type="text" id="nouvelle-phrase" maxlength="200" autocomplete="off">
+        <button type="submit" class="principal">Ajouter une phrase</button>
+      </div>
+    </form>
+    <p class="aide">Vos phrases restent dans ce téléphone.</p>
+  </dialog>
+
+  <dialog id="panneau-afaire" class="panneau" aria-labelledby="titre-afaire">
+    <div class="panneau-tete">
+      <h2 id="titre-afaire">À faire</h2>
+      <button type="button" class="icone fermer" aria-label="Fermer">✕</button>
+    </div>
+    <p id="afaire-vide" class="aide">Rien à faire. Ajoutez une consigne depuis sa carte.</p>
+    <ul id="liste-afaire" class="liste"></ul>
+    <p class="aide">Votre liste reste dans ce téléphone.</p>
+
+    <section id="section-gardees" aria-labelledby="titre-gardees" hidden>
+      <h3 id="titre-gardees">Cartes gardées</h3>
+      <p class="aide">Elles s'effacent au bout de 7 jours.</p>
+      <ul id="gardees" class="liste"></ul>
+      <button type="button" id="tout-effacer">Tout effacer</button>
+    </section>
+  </dialog>
+
+  <dialog id="panneau-reglages" class="panneau" aria-labelledby="titre-reglages">
+    <div class="panneau-tete">
+      <h2 id="titre-reglages">Réglages</h2>
+      <button type="button" class="icone fermer" aria-label="Fermer">✕</button>
+    </div>
+
+    <h3>Taille du texte</h3>
+    <div class="actions">
+      <button type="button" id="taille-moins" aria-label="A− : texte plus petit">A−</button>
+      <button type="button" id="taille-plus" aria-label="A+ : texte plus grand">A+</button>
+      <p id="taille-actuelle" role="status"></p>
+    </div>
+
+    <h3>Voix</h3>
+    <label class="case"><input type="checkbox" id="voix-active"> Dire mes réponses à voix haute</label>
+    <p id="aide-voix" class="aide"></p>
+
+    <h3>Sans le micro</h3>
+    <div class="choix-fichier">
+      <input type="file" id="fichier" accept="audio/*" class="cache-visuel">
+      <label class="bouton" for="fichier">Envoyer un fichier audio</label>
+    </div>
+    <p class="aide">2 minutes ou 10 Mo au maximum.</p>
+    <form id="formulaire-texte">
+      <label for="texte">Une phrase de la personne</label>
+      <div class="actions">
+        <input type="text" id="texte" maxlength="5000" autocomplete="off">
+        <button type="submit">Analyser</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- À montrer à la personne en face : à l'endroit, fond blanc, même en mode sombre. -->
+  <dialog id="ecran-montrer" class="ecran-montrer" aria-labelledby="phrase-montree">
+    <button type="button" class="icone fermer" aria-label="Fermer">✕</button>
+    <p id="phrase-montree" class="phrase-montree"></p>
+    <div class="actions">
+      <button type="button" id="montrer-dire" class="principal">Dire à voix haute</button>
+      <button type="button" id="montrer-plus" aria-label="A+ : agrandir la phrase">A+</button>
+    </div>
+    <p id="montrer-etat" role="status"></p>
+    <form id="formulaire-montrer" class="a-vous">
+      <label for="reponse-personne">À vous : écrivez votre réponse ici</label>
+      <textarea id="reponse-personne" rows="4" maxlength="1000" autocomplete="off"></textarea>
+      <button type="submit">Ajouter à la conversation</button>
+    </form>
   </dialog>
 </body>
 </html>

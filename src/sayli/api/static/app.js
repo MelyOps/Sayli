@@ -1,6 +1,8 @@
-// Page de Sayli : enregistrer ou envoyer un audio, afficher les cartes et leurs boutons.
-// Sayli ne répond jamais à la place de la personne : un bouton ne fait qu'afficher
-// en très grand la réponse qu'elle a choisie, pour la montrer à l'interlocuteur.
+// Page de Sayli : une conversation. À gauche, les cartes de ce qui est entendu ; à droite,
+// mes réponses, que le téléphone peut dire à voix haute.
+// Sayli ne répond jamais à la place de la personne : rien n'est dit sans qu'elle l'ait choisi.
+// La conversation n'est jamais stockée : elle disparaît quand on ferme la page.
+// Seuls la liste « À faire », les phrases prêtes et les réglages sont gardés (localStorage).
 // Tout le texte est inséré avec textContent, jamais comme du HTML.
 "use strict";
 
@@ -20,27 +22,72 @@ const NOMS_DES_TYPES = {
   consigne: "Consigne",
   info: "Info",
   hors_categorie: "Hors catégorie",
+  ecrit: "Écrit par la personne", // tapé par elle sur l'écran « Montrer »
 };
 
-const etat = document.getElementById("etat");
-const texteNiveau = document.getElementById("niveau");
-const zoneCartes = document.getElementById("cartes");
-const boutonEnregistrer = document.getElementById("enregistrer");
-const texteEnregistrer = document.getElementById("enregistrer-texte");
-const texteTemps = document.getElementById("temps");
-const aucuneCarte = document.getElementById("aucune-carte");
-const boutonEcrire = document.getElementById("ecrire");
-const champFichier = document.getElementById("fichier");
-const formulaireTexte = document.getElementById("formulaire-texte");
-const champTexte = document.getElementById("texte");
-const dialogue = document.getElementById("reponse");
-const texteReponse = document.getElementById("reponse-texte");
-const formulaireAutre = document.getElementById("formulaire-autre");
-const champAutre = document.getElementById("autre");
-const sectionGardees = document.getElementById("section-gardees");
-const listeGardees = document.getElementById("gardees");
+const PHRASES_DE_DEPART = [
+  "Je suis sourde, pouvez-vous me regarder quand vous parlez ?",
+  "Parlez plus lentement, s'il vous plaît",
+  "Pouvez-vous l'écrire sur mon téléphone ?",
+];
+const TAILLES = [100, 112.5, 125, 150, 175, 200]; // en % de la taille du navigateur
+const TAILLE_DE_DEPART = 125;
+const TAILLES_MONTRER = [40, 52, 64, 80]; // en pixels
+
+const trouver = (id) => document.getElementById(id);
+const etat = trouver("etat");
+const texteNiveau = trouver("niveau");
+const filCartes = trouver("cartes");
+const alerte = trouver("alerte");
+const boutonDescendre = trouver("descendre");
+const boutonEnregistrer = trouver("enregistrer");
+const texteEnregistrer = trouver("enregistrer-texte");
+const ecoute = trouver("ecoute");
+const texteTemps = trouver("temps");
+const boutonEcrire = trouver("ecrire");
+const formulaireEcrire = trouver("formulaire-ecrire");
+const champMessage = trouver("message");
+const champFichier = trouver("fichier");
+const champTexte = trouver("texte");
+const panneauPhrases = trouver("panneau-phrases");
+const panneauAFaire = trouver("panneau-afaire");
+const panneauReglages = trouver("panneau-reglages");
+const ecranMontrer = trouver("ecran-montrer");
+const phraseMontree = trouver("phrase-montree");
+const etatMontrer = trouver("montrer-etat");
+const reponsePersonne = trouver("reponse-personne");
+const caseVoix = trouver("voix-active");
+const sectionGardees = trouver("section-gardees");
+const listeGardees = trouver("gardees");
 
 let garderActif = false;
+
+// --- Ce qui reste dans le téléphone ---
+
+// Le stockage peut être bloqué (navigation privée) : la page marche quand même, sans mémoire.
+function lire(cle, defaut) {
+  try {
+    const valeur = JSON.parse(localStorage.getItem("sayli." + cle));
+    return valeur !== null && Array.isArray(valeur) === Array.isArray(defaut) ? valeur : defaut;
+  } catch (_) {
+    return defaut;
+  }
+}
+
+function memoriser(cle, valeur) {
+  try {
+    localStorage.setItem("sayli." + cle, JSON.stringify(valeur));
+  } catch (_) {
+    annoncerErreur("Ce navigateur ne permet pas de garder vos données. Elles seront perdues.");
+  }
+}
+
+let phrases = lire("phrases", PHRASES_DE_DEPART);
+let aFaire = lire("afaire", []); // [{ texte, fait }]
+let voixActive = lire("voix", true);
+let taille = lire("taille", TAILLE_DE_DEPART);
+
+// --- Petits outils ---
 
 // genre : "attente" (petit rond qui tourne), "erreur" (encadré), ou rien.
 function annoncer(message, genre = "") {
@@ -48,10 +95,8 @@ function annoncer(message, genre = "") {
   etat.textContent = message;
 }
 
-// Une erreur peut arriver quand on est plus bas dans la page : on la ramène à l'écran.
 function annoncerErreur(message) {
   annoncer(message, "erreur");
-  etat.scrollIntoView({ block: "nearest" });
 }
 
 async function erreurLisible(reponse) {
@@ -71,66 +116,226 @@ function element(balise, texte, classe) {
   return noeud;
 }
 
-function montrerReponse(texte) {
-  formulaireAutre.hidden = true;
-  texteReponse.textContent = texte;
-  dialogue.setAttribute("aria-labelledby", "reponse-texte");
-  if (!dialogue.open) dialogue.showModal();
-  document.getElementById("fermer").focus();
+function bouton(texte, action, classe) {
+  const noeud = element("button", texte, classe);
+  noeud.type = "button";
+  noeud.addEventListener("click", () => action(noeud));
+  return noeud;
 }
 
-function demanderAutre() {
-  texteReponse.textContent = "";
-  champAutre.value = "";
-  formulaireAutre.hidden = false;
-  dialogue.setAttribute("aria-labelledby", "autre-titre");
-  dialogue.showModal();
-  champAutre.focus();
+// --- Le fil : il descend tout seul, sauf si on est remontée lire ---
+
+let suivreLeBas = true;
+let dernierY = 0;
+
+function enBas() {
+  const page = document.documentElement;
+  return page.scrollHeight - window.innerHeight - window.scrollY < 40;
 }
 
-// Défilement doux vers la nouvelle carte, aucun si la personne a demandé moins d'animations.
-function allerA(carte) {
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  carte.scrollIntoView({ behavior: "smooth", block: "start" });
+function descendre() {
+  const calme = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  suivreLeBas = true;
+  boutonDescendre.hidden = true;
+  window.scrollTo({
+    top: document.documentElement.scrollHeight,
+    behavior: calme ? "auto" : "smooth",
+  });
 }
 
-function afficherCartes(cartes) {
-  zoneCartes.replaceChildren();
-  aucuneCarte.hidden = cartes.length > 0;
-  if (cartes.length === 0) {
-    annoncer(RIEN_ENTENDU);
-    return;
+window.addEventListener("scroll", () => {
+  if (enBas()) {
+    suivreLeBas = true;
+    boutonDescendre.hidden = true;
+  } else if (window.scrollY < dernierY) {
+    suivreLeBas = false; // seule la personne remonte : la page, elle, ne fait que descendre
   }
-  for (const carte of cartes) {
-    const article = element("article", undefined, "carte");
-    article.dataset.type = carte.etiquette;
-    article.append(element("h3", NOMS_DES_TYPES[carte.etiquette], "carte-etiquette"));
-    article.append(element("p", carte.texte, "carte-texte"));
+  dernierY = window.scrollY;
+});
+boutonDescendre.addEventListener("click", descendre);
+
+function ajouterAuFil(...noeuds) {
+  trouver("accueil").hidden = true;
+  filCartes.append(...noeuds);
+  if (suivreLeBas) descendre();
+  else boutonDescendre.hidden = false;
+}
+
+// --- La voix du téléphone ---
+
+// Certaines voix de navigateur envoient le texte à un serveur (localService = false).
+// On ne prend que les voix installées dans l'appareil : rien ne sort du téléphone.
+function voixFrancaise() {
+  if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) return null;
+  const langue = (voix) => voix.lang.replace("_", "-").toLowerCase();
+  const locales = speechSynthesis
+    .getVoices()
+    .filter((voix) => voix.localService && langue(voix).startsWith("fr"));
+  return locales.find((voix) => langue(voix) === "fr-fr") || locales[0] || null;
+}
+if (window.speechSynthesis) speechSynthesis.getVoices(); // le navigateur prépare sa liste
+
+const enoncesEnCours = new Set(); // sans cette référence, Chrome peut oublier la fin d'un énoncé
+
+// Renvoie false si rien ne sera dit. Sinon, suivi(true) quand la voix commence vraiment,
+// suivi(false) si elle échoue : une personne sourde ne peut pas l'entendre, on le lui écrit.
+function dire(texte, suivi) {
+  const voix = voixActive ? voixFrancaise() : null;
+  if (!voix) return false;
+  const enonce = new SpeechSynthesisUtterance(texte);
+  enonce.lang = "fr-FR";
+  enonce.voice = voix;
+  let secours = null;
+  const finir = () => {
+    clearTimeout(secours);
+    enoncesEnCours.delete(enonce);
+    if (enoncesEnCours.size === 0) reprendreEcoute();
+  };
+  enonce.onstart = () => {
+    // Le micro se met en pause : sinon ma propre réponse reviendrait comme une carte.
+    suspendreEcoute();
+    secours = setTimeout(finir, 3000 + texte.length * 150); // si la fin n'arrive jamais
+    suivi(true);
+  };
+  enonce.onend = finir;
+  enonce.onerror = () => {
+    finir();
+    suivi(false);
+  };
+  enoncesEnCours.add(enonce);
+  speechSynthesis.speak(enonce);
+  return true;
+}
+
+// --- Mes réponses : une bulle à droite, et la voix ---
+
+let derniereReponse = "";
+
+function repondre(texte) {
+  derniereReponse = texte;
+  const bulle = element("div", undefined, "bulle");
+  bulle.append(element("p", texte, "bulle-texte"));
+  ajouterAuFil(bulle);
+  dire(texte, (reussi) => {
+    let mention = bulle.querySelector(".bulle-mention");
+    if (!mention) {
+      mention = element("p", undefined, "bulle-mention");
+      bulle.append(mention);
+    }
+    mention.textContent = reussi ? "dit à voix haute" : "pas dit à voix haute : montrez l'écran";
+  });
+}
+
+function ouvrirEcrire(ouvert) {
+  formulaireEcrire.hidden = !ouvert;
+  boutonEcrire.setAttribute("aria-expanded", String(ouvert));
+  if (ouvert) champMessage.focus();
+}
+
+boutonEcrire.addEventListener("click", () => ouvrirEcrire(formulaireEcrire.hidden));
+formulaireEcrire.addEventListener("submit", (evenement) => {
+  evenement.preventDefault();
+  const texte = champMessage.value.trim();
+  if (!texte) return;
+  champMessage.value = "";
+  repondre(texte);
+});
+
+// --- Les cartes ---
+
+// Le texte exact de la carte, avec ses dates, heures et lieux surlignés.
+function texteSurligne(texte) {
+  const paragraphe = element("p", undefined, "carte-texte");
+  let position = 0;
+  for (const info of trouverInfos(texte)) {
+    // Une info courte (« 14 h 30 ») n'est pas coupée en fin de ligne.
+    const marque = element("mark", info.texte, info.texte.length <= 10 ? "court" : "");
+    paragraphe.append(texte.slice(position, info.debut), marque);
+    position = info.fin;
+  }
+  paragraphe.append(texte.slice(position));
+  return paragraphe;
+}
+
+function telechargerCalendrier(texte, rendezVous) {
+  const fichier = new Blob([fabriquerIcs(texte, rendezVous)], { type: "text/calendar" });
+  const lien = element("a");
+  lien.href = URL.createObjectURL(fichier);
+  lien.download = "rendez-vous.ics";
+  lien.click();
+  setTimeout(() => URL.revokeObjectURL(lien.href), 60 * 1000);
+  annoncer("Fichier calendrier prêt. Ouvrez-le pour l'ajouter.");
+}
+
+function creerCarte(carte) {
+  const article = element("article", undefined, "carte");
+  article.dataset.type = carte.etiquette;
+  article.append(element("h3", NOMS_DES_TYPES[carte.etiquette], "carte-etiquette"));
+  if (carte.etiquette === "question") {
+    article.classList.add("sans-reponse"); // le halo, jusqu'à ce qu'on réponde
+    article.append(element("p", "On vous pose une question", "bandeau"));
+  }
+  article.append(texteSurligne(carte.texte));
+
+  if (carte.boutons.length > 0) {
     const reponses = element("div", undefined, "reponses");
     reponses.setAttribute("role", "group");
     reponses.setAttribute("aria-label", "Réponses possibles");
     for (const libelle of carte.boutons) {
-      const bouton = element("button", libelle);
-      bouton.type = "button";
-      bouton.addEventListener("click", () =>
-        libelle === "Autre…" ? demanderAutre() : montrerReponse(libelle),
+      reponses.append(
+        bouton(libelle, () => {
+          article.classList.remove("sans-reponse");
+          if (libelle === "Autre…") ouvrirEcrire(true);
+          else repondre(libelle);
+        }),
       );
-      reponses.append(bouton);
     }
     article.append(reponses);
-    if (garderActif) {
-      const garder = element("button", "Garder cette carte", "garder");
-      garder.type = "button";
-      garder.addEventListener("click", () => garderCarte(carte, garder));
-      article.append(garder);
-    }
-    zoneCartes.append(article);
   }
+
+  const outils = element("div", undefined, "outils");
+  const rendezVous = trouverRendezVous(carte.texte);
+  if (rendezVous) {
+    outils.append(
+      bouton("Ajouter au calendrier", () => telechargerCalendrier(carte.texte, rendezVous)),
+      // La date comprise est écrite : la personne peut voir une erreur avant d'ajouter.
+      element("p", "Date comprise : " + direRendezVous(rendezVous), "aide"),
+    );
+  }
+  if (carte.etiquette === "consigne") {
+    outils.append(
+      bouton("Ajouter à ma liste", (b) => {
+        ajouterAFaire(carte.texte);
+        b.textContent = "Dans ma liste ✓";
+      }),
+    );
+  }
+  if (garderActif && carte.etiquette !== "ecrit") {
+    outils.append(bouton("Garder cette carte", (b) => garderCarte(carte, b)));
+  }
+  if (outils.childElementCount > 0) article.append(outils);
+  return article;
+}
+
+function signalerQuestion() {
+  if (navigator.vibrate) navigator.vibrate([120, 60, 120]);
+  // Vider puis remplir : la même phrase est annoncée à chaque nouvelle question.
+  alerte.textContent = "";
+  setTimeout(() => (alerte.textContent = "On vous pose une question."), 50);
+}
+
+function afficherCartes(cartes) {
+  if (cartes.length === 0) {
+    annoncer(RIEN_ENTENDU);
+    return;
+  }
+  ajouterAuFil(...cartes.map(creerCarte));
   annoncer(cartes.length === 1 ? "1 carte." : cartes.length + " cartes.");
-  allerA(zoneCartes.firstElementChild);
+  if (cartes.some((carte) => carte.etiquette === "question")) signalerQuestion();
 }
 
 async function envoyer(url, options) {
+  panneauReglages.close();
   annoncer("Analyse en cours…", "attente");
   try {
     const reponse = await fetch(url, options);
@@ -150,16 +355,11 @@ function envoyerAudio(blob, nom) {
   return envoyer("/transcrire", { method: "POST", body: donnees });
 }
 
-boutonEcrire.addEventListener("click", () => {
-  formulaireTexte.hidden = !formulaireTexte.hidden;
-  boutonEcrire.setAttribute("aria-expanded", String(!formulaireTexte.hidden));
-  if (!formulaireTexte.hidden) champTexte.focus();
-});
-
-formulaireTexte.addEventListener("submit", (evenement) => {
+trouver("formulaire-texte").addEventListener("submit", (evenement) => {
   evenement.preventDefault();
   const texte = champTexte.value.trim();
   if (!texte) return;
+  champTexte.value = "";
   envoyer("/analyser", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -173,12 +373,21 @@ champFichier.addEventListener("change", () => {
   champFichier.value = "";
 });
 
-// Enregistrement au micro : arrêt par un second appui, ou tout seul au bout de 2 minutes.
+// --- Le micro : arrêt par un second appui, ou tout seul au bout de 2 minutes ---
+
 let enregistreur = null;
 let demandeMicro = false; // vrai pendant que le navigateur demande l'accès au micro
 let minuteur = null;
 let chronometre = null;
 let arreterNiveau = () => {};
+
+function suspendreEcoute() {
+  if (enregistreur && enregistreur.state === "recording") enregistreur.pause();
+}
+
+function reprendreEcoute() {
+  if (enregistreur && enregistreur.state === "paused") enregistreur.resume();
+}
 
 // Une personne sourde ne peut pas entendre que son micro est coupé : on le lui montre.
 // Le texte #niveau suit le son en direct, sans être annoncé. Seul le passage à « ne capte
@@ -228,12 +437,12 @@ function afficherTemps(debut) {
   texteTemps.textContent = Math.floor(secondes / 60) + ":" + String(secondes % 60).padStart(2, "0");
 }
 
-// Le bouton micro : bleu « Enregistrer » au repos, rouge « Arrêter » pendant l'enregistrement.
+// Le bouton micro : « Écouter » au repos, « Arrêter » avec un carré pendant l'écoute.
 function afficherMicro(enCours) {
   clearInterval(chronometre);
   boutonEnregistrer.classList.toggle("en-cours", enCours);
-  texteEnregistrer.textContent = enCours ? "Arrêter" : "Enregistrer";
-  texteTemps.hidden = !enCours;
+  texteEnregistrer.textContent = enCours ? "Arrêter" : "Écouter";
+  ecoute.hidden = !enCours;
   if (!enCours) return;
   const debut = Date.now();
   afficherTemps(debut);
@@ -287,15 +496,191 @@ function arreter() {
 
 boutonEnregistrer.addEventListener("click", () => (enregistreur ? arreter() : demarrer()));
 
-// La fenêtre de réponse : Échap ou Fermer la ferme (comportement natif de <dialog>).
-document.getElementById("fermer").addEventListener("click", () => dialogue.close());
-formulaireAutre.addEventListener("submit", (evenement) => {
+// --- Fenêtres : Échap ou ✕ les ferme (comportement natif de <dialog>) ---
+
+for (const croix of document.querySelectorAll("dialog .fermer")) {
+  croix.addEventListener("click", () => croix.closest("dialog").close());
+}
+
+// Après une suppression, le bouton touché n'existe plus : le focus va sur la croix.
+function garderLeFocus(fenetre) {
+  fenetre.querySelector(".fermer").focus();
+}
+
+// --- À faire ---
+
+function afficherAFaire() {
+  const reste = aFaire.filter((tache) => !tache.fait).length;
+  const nombre = trouver("nombre-afaire");
+  nombre.hidden = reste === 0;
+  nombre.textContent = reste;
+  trouver("afaire-vide").hidden = aFaire.length > 0;
+  trouver("liste-afaire").replaceChildren(
+    ...aFaire.map((tache) => {
+      const ligne = element("li");
+      const etiquette = element("label", undefined, "case");
+      const coche = element("input");
+      coche.type = "checkbox";
+      coche.checked = tache.fait;
+      coche.addEventListener("change", () => {
+        tache.fait = coche.checked;
+        memoriser("afaire", aFaire);
+        const encore = aFaire.filter((t) => !t.fait).length;
+        nombre.hidden = encore === 0;
+        nombre.textContent = encore;
+      });
+      etiquette.append(coche, element("span", tache.texte));
+      const supprimer = bouton("Supprimer", () => {
+        aFaire = aFaire.filter((t) => t !== tache);
+        memoriser("afaire", aFaire);
+        afficherAFaire();
+        garderLeFocus(panneauAFaire);
+      });
+      supprimer.setAttribute("aria-label", "Supprimer : " + tache.texte);
+      ligne.append(etiquette, supprimer);
+      return ligne;
+    }),
+  );
+}
+
+function ajouterAFaire(texte) {
+  if (!aFaire.some((tache) => tache.texte === texte && !tache.fait)) {
+    aFaire.push({ texte, fait: false });
+    memoriser("afaire", aFaire);
+    afficherAFaire();
+  }
+  annoncer("Ajouté à votre liste « À faire ».");
+}
+
+trouver("ouvrir-afaire").addEventListener("click", () => panneauAFaire.showModal());
+
+// --- Mes phrases ---
+
+function afficherPhrases() {
+  trouver("puces").replaceChildren(
+    ...phrases.slice(0, 3).map((phrase) => bouton(phrase, () => repondre(phrase), "puce")),
+    bouton("Mes phrases…", () => panneauPhrases.showModal(), "puce puce-tout"),
+  );
+  trouver("liste-phrases").replaceChildren(
+    ...phrases.map((phrase) => {
+      const ligne = element("li");
+      const actions = element("div", undefined, "actions");
+      actions.append(
+        bouton("Dire à voix haute", () => {
+          panneauPhrases.close();
+          repondre(phrase);
+        }),
+        bouton("Montrer", () => {
+          panneauPhrases.close();
+          ouvrirMontrer(phrase);
+        }),
+        bouton("Supprimer", () => {
+          phrases = phrases.filter((p) => p !== phrase);
+          memoriser("phrases", phrases);
+          afficherPhrases();
+          garderLeFocus(panneauPhrases);
+        }),
+      );
+      for (const b of actions.children) b.setAttribute("aria-label", b.textContent + " : " + phrase);
+      ligne.append(element("p", phrase), actions);
+      return ligne;
+    }),
+  );
+}
+
+trouver("formulaire-phrase").addEventListener("submit", (evenement) => {
   evenement.preventDefault();
-  const texte = champAutre.value.trim();
-  if (texte) montrerReponse(texte);
+  const champ = trouver("nouvelle-phrase");
+  const phrase = champ.value.trim();
+  if (!phrase) return;
+  champ.value = "";
+  if (phrases.includes(phrase)) return;
+  phrases = [...phrases, phrase];
+  memoriser("phrases", phrases);
+  afficherPhrases();
 });
 
-// Garder : seulement si le serveur l'a activé (variable SAYLI_GARDER).
+// --- Montrer à la personne ---
+
+let tailleMontree = 0;
+
+function agrandirPhrase(rang) {
+  tailleMontree = rang;
+  phraseMontree.style.fontSize = TAILLES_MONTRER[rang] + "px";
+}
+
+function ouvrirMontrer(phrase) {
+  phraseMontree.textContent = phrase;
+  etatMontrer.textContent = "";
+  reponsePersonne.value = "";
+  agrandirPhrase(0);
+  ecranMontrer.showModal();
+  ecranMontrer.scrollTop = 0;
+}
+
+// Ma dernière réponse ; au début de la conversation, ma première phrase prête.
+trouver("montrer").addEventListener("click", () =>
+  ouvrirMontrer(derniereReponse || phrases[0] || "Écrivez-moi votre réponse, s'il vous plaît"),
+);
+
+// Après la plus grande taille, on revient à la première.
+trouver("montrer-plus").addEventListener("click", () =>
+  agrandirPhrase((tailleMontree + 1) % TAILLES_MONTRER.length),
+);
+
+trouver("montrer-dire").addEventListener("click", () => {
+  const lance = dire(phraseMontree.textContent, (reussi) => {
+    etatMontrer.textContent = reussi ? "Dit à voix haute" : "Pas dit à voix haute";
+  });
+  if (!lance) {
+    etatMontrer.textContent = voixActive
+      ? "Pas de voix française sur cet appareil"
+      : "La voix est coupée dans les réglages";
+  }
+});
+
+trouver("formulaire-montrer").addEventListener("submit", (evenement) => {
+  evenement.preventDefault();
+  const texte = reponsePersonne.value.trim();
+  if (!texte) return;
+  ecranMontrer.close();
+  ajouterAuFil(creerCarte({ texte, etiquette: "ecrit", boutons: [] }));
+});
+
+// --- Réglages ---
+
+function appliquerTaille() {
+  if (!TAILLES.includes(taille)) taille = TAILLE_DE_DEPART;
+  document.documentElement.style.fontSize = taille + "%";
+  trouver("taille-actuelle").textContent =
+    "Taille " + (TAILLES.indexOf(taille) + 1) + " sur " + TAILLES.length;
+}
+
+function changerTaille(pas) {
+  const rang = Math.min(Math.max(TAILLES.indexOf(taille) + pas, 0), TAILLES.length - 1);
+  taille = TAILLES[rang];
+  appliquerTaille();
+  memoriser("taille", taille);
+}
+
+trouver("taille-moins").addEventListener("click", () => changerTaille(-1));
+trouver("taille-plus").addEventListener("click", () => changerTaille(1));
+
+caseVoix.addEventListener("change", () => {
+  voixActive = caseVoix.checked;
+  memoriser("voix", voixActive);
+  if (!voixActive && window.speechSynthesis) speechSynthesis.cancel();
+});
+
+trouver("ouvrir-reglages").addEventListener("click", () => {
+  trouver("aide-voix").textContent = voixFrancaise()
+    ? "C'est la voix du téléphone : vos réponses ne sont pas envoyées."
+    : "Cet appareil n'a pas de voix française installée : vos réponses sont seulement affichées.";
+  panneauReglages.showModal();
+});
+
+// --- Garder : seulement si le serveur l'a activé (variable SAYLI_GARDER) ---
+
 async function chargerGardees() {
   const reponse = await fetch("/garder");
   garderActif = reponse.ok;
@@ -305,20 +690,19 @@ async function chargerGardees() {
   for (const carte of await reponse.json()) {
     const ligne = element("li");
     ligne.append(element("span", carte.texte));
-    const supprimer = element("button", "Supprimer");
-    supprimer.type = "button";
-    supprimer.setAttribute("aria-label", "Supprimer : " + carte.texte);
-    supprimer.addEventListener("click", async () => {
+    const supprimer = bouton("Supprimer", async () => {
       await fetch("/garder/" + encodeURIComponent(carte.id), { method: "DELETE" });
       await chargerGardees();
       annoncer("Carte supprimée.");
+      garderLeFocus(panneauAFaire);
     });
+    supprimer.setAttribute("aria-label", "Supprimer : " + carte.texte);
     ligne.append(supprimer);
     listeGardees.append(ligne);
   }
 }
 
-async function garderCarte(carte, bouton) {
+async function garderCarte(carte, boutonGarder) {
   const reponse = await fetch("/garder", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -328,13 +712,13 @@ async function garderCarte(carte, bouton) {
     annoncerErreur(await erreurLisible(reponse));
     return;
   }
-  bouton.disabled = true;
-  bouton.textContent = "Gardée";
+  boutonGarder.disabled = true;
+  boutonGarder.textContent = "Gardée";
   annoncer("Carte gardée.");
   await chargerGardees();
 }
 
-document.getElementById("tout-effacer").addEventListener("click", async () => {
+trouver("tout-effacer").addEventListener("click", async () => {
   if (!window.confirm("Effacer toutes les cartes gardées ?")) return;
   await fetch("/garder", { method: "DELETE" });
   await chargerGardees();
@@ -344,3 +728,20 @@ document.getElementById("tout-effacer").addEventListener("click", async () => {
 chargerGardees().catch(() => {
   sectionGardees.hidden = true;
 });
+
+// --- Au démarrage ---
+
+// La hauteur de la barre du bas, pour style.css : un bouton du fil n'est jamais caché dessous.
+// Si la barre ou le fil grandit (mention ajoutée, texte agrandi), on reste en bas du fil.
+const barre = document.querySelector(".barre");
+const observateur = new ResizeObserver(() => {
+  document.documentElement.style.setProperty("--hauteur-barre", barre.offsetHeight + "px");
+  if (suivreLeBas && filCartes.childElementCount > 0) descendre();
+});
+observateur.observe(barre);
+observateur.observe(filCartes);
+
+caseVoix.checked = voixActive;
+appliquerTaille();
+afficherPhrases();
+afficherAFaire();

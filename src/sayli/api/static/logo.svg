@@ -1,8 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <!-- Une bulle de parole : à gauche la voix (ondes), à droite la carte (lignes de texte). -->
-  <path fill="#2b66c4" d="M14 6h36a10 10 0 0 1 10 10v24a10 10 0 0 1-10 10H29L17.5 59.5A1.5 1.5 0 0 1 15 58.4V50h-1A10 10 0 0 1 4 40V16A10 10 0 0 1 14 6z"/>
-  <g fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round">
-    <path d="M13.5 24v8M21.5 18v20M29.5 24v8"/>
-    <path d="M39 22h12M39 34h8"/>
-  </g>
-</svg>

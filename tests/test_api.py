@@ -127,7 +127,7 @@ def test_page_servie_sur_la_racine():
     assert reponse.status_code == 200
     assert 'aria-live="polite"' in reponse.text
     assert 'lang="fr"' in reponse.text
-    assert "Enregistrer" in reponse.text
+    assert "Écouter" in reponse.text
     assert "frame-ancestors 'none'" in reponse.headers["content-security-policy"]
 
 
@@ -136,7 +136,7 @@ def test_page_servie_sur_la_racine():
     [
         "app.js",
         "style.css",
-        "logo.svg",
+        "infos.js",
         "favicon.svg",
         "fonts/AtkinsonHyperlegible-Regular.woff2",
         "fonts/AtkinsonHyperlegible-Bold.woff2",

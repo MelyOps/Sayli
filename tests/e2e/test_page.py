@@ -26,8 +26,7 @@ expect = playwright_sync.expect
 
 PHRASE = "Tu viens demain ?"
 BOUTONS = ["Oui", "Non", "Je ne sais pas", "Une minute", "Autre…", "Tu peux répéter ?"]
-BLEU = "rgb(29, 79, 163)"  # --bleu en clair
-ROUGE = "rgb(180, 35, 24)"  # #B42318, pendant l'enregistrement
+ROUGE = "rgb(180, 35, 24)"  # #B42318, le bouton micro
 # Une carte de chaque type, phrases inventées, comme l'API les renvoie.
 CARTES = [
     {"texte": "Tu viens demain ?", "etiquette": "question", "boutons": BOUTONS},
@@ -35,7 +34,27 @@ CARTES = [
     {"texte": "Le bus passe à 9 heures.", "etiquette": "info", "boutons": ["Ok", "Autre…"]},
     {"texte": "Ah ouais, carrément.", "etiquette": "hors_categorie", "boutons": ["Haha", "Autre…"]},
 ]
-IMPACTS_BLOQUANTS = {"serious", "critical"}
+RENDEZ_VOUS = {
+    "texte": "Votre rendez-vous est le 14 janvier 2030 à 14 h 30, salle 3.",
+    "etiquette": "info",
+    "boutons": ["Merci", "Autre…"],
+}
+# Une fausse voix française : elle note ce qui est dit, sans aucun son.
+FAUSSE_VOIX = """
+window.dits = [];
+window.vibrations = [];
+navigator.vibrate = (motif) => window.vibrations.push(motif);
+window.voixLocale = true;
+window.SpeechSynthesisUtterance = class { constructor(texte) { this.text = texte; } };
+Object.defineProperty(window, "speechSynthesis", { value: {
+  getVoices: () => [{ lang: "fr-FR", localService: window.voixLocale }],
+  cancel() {},
+  speak(enonce) {
+    window.dits.push(enonce.text);
+    setTimeout(() => { enonce.onstart(); enonce.onend(); }, 0);
+  },
+} });
+"""
 
 
 class FauxModele:
@@ -97,12 +116,13 @@ def navigateur():
 @pytest.fixture
 def page(navigateur, adresse):
     onglet = navigateur.new_page(locale="fr-FR")
+    onglet.add_init_script(FAUSSE_VOIX)
     onglet.goto(adresse)
     yield onglet
     onglet.close()
 
 
-def tabuler_jusqu_a(page, cible, maximum=15):
+def tabuler_jusqu_a(page, cible, maximum=25):
     """Appuie sur Tab jusqu'à la cible : échoue si le clavier ne peut pas l'atteindre."""
     for _ in range(maximum):
         page.keyboard.press("Tab")
@@ -116,13 +136,13 @@ def verifier_focus_visible(cible):
 
 
 def analyser_au_clavier(page):
-    """Ouvre le champ texte, écrit la phrase et l'envoie avec Entrée, sans souris."""
-    ecrire = page.get_by_role("button", name="Écrire une phrase")
-    tabuler_jusqu_a(page, ecrire)
-    verifier_focus_visible(ecrire)
+    """Ouvre les réglages, écrit la phrase et l'envoie avec Entrée, sans souris."""
+    reglages = page.get_by_role("button", name="Réglages")
+    tabuler_jusqu_a(page, reglages)
+    verifier_focus_visible(reglages)
     page.keyboard.press("Enter")
-    champ = page.get_by_label("Votre phrase")
-    expect(champ).to_be_focused()
+    champ = page.get_by_label("Une phrase de la personne")
+    tabuler_jusqu_a(page, champ)
     verifier_focus_visible(champ)
     page.keyboard.type(PHRASE)
     with page.expect_response("**/analyser") as reponse:
@@ -133,12 +153,11 @@ def analyser_au_clavier(page):
 def verifier_axe(page):
     resultat = axe_sync.Axe().run(page).response
     assert resultat["passes"], "axe n'a contrôlé aucune règle."
-    graves = [
+    violations = [
         f"{v['id']} ({v['impact']}) : {[n['target'] for n in v['nodes']]}"
         for v in resultat["violations"]
-        if v["impact"] in IMPACTS_BLOQUANTS
     ]
-    assert not graves, "\n".join(graves)
+    assert not violations, "\n".join(violations)
 
 
 def test_carte_question_dans_la_zone_aria_live(page):
@@ -153,14 +172,14 @@ def test_carte_question_dans_la_zone_aria_live(page):
     expect(carte).to_have_count(1)
     expect(carte.locator(".carte-texte")).to_have_text(PHRASE)
     expect(carte.locator(".carte-etiquette")).to_have_text("Question")
-    expect(carte.get_by_role("group", name="Réponses possibles")).to_be_visible()
-    expect(carte.get_by_role("button")).to_have_text(BOUTONS)
+    reponses = carte.get_by_role("group", name="Réponses possibles")
+    expect(reponses.get_by_role("button")).to_have_text(BOUTONS)
     expect(page.get_by_role("status")).to_have_text("1 carte.")
 
 
 def test_repondre_au_clavier(page):
     analyser_au_clavier(page)
-    boutons = page.locator("#cartes").get_by_role("button")
+    boutons = page.locator("#cartes .reponses").get_by_role("button")
     expect(boutons).to_have_count(len(BOUTONS))
 
     # Chaque bouton de réponse est atteint par Tab, avec un focus visible.
@@ -168,18 +187,13 @@ def test_repondre_au_clavier(page):
         tabuler_jusqu_a(page, bouton)
         verifier_focus_visible(bouton)
 
-    # Entrée affiche la réponse choisie en grand, Échap ferme et rend le focus au bouton.
-    dialogue = page.get_by_role("dialog")
+    # Entrée ajoute ma réponse au fil ; le focus reste sur le bouton.
     page.keyboard.press("Enter")
-    expect(dialogue).to_be_visible()
-    expect(page.locator("#reponse-texte")).to_have_text(BOUTONS[-1])
-    expect(page.get_by_role("button", name="Fermer")).to_be_focused()
-    page.keyboard.press("Escape")
-    expect(dialogue).to_be_hidden()
+    expect(page.locator(".bulle-texte")).to_have_text(BOUTONS[-1])
     expect(boutons.last).to_be_focused()
 
 
-def test_axe_aucune_violation_grave(page):
+def test_axe_aucune_violation(page):
     verifier_axe(page)  # page d'accueil
 
     analyser_au_clavier(page)
@@ -189,8 +203,8 @@ def test_axe_aucune_violation_grave(page):
 
     tabuler_jusqu_a(page, premier)
     page.keyboard.press("Enter")
-    expect(page.get_by_role("dialog")).to_be_visible()
-    verifier_axe(page)  # fenêtre de réponse ouverte
+    expect(page.locator(".bulle-mention")).to_be_visible()
+    verifier_axe(page)  # avec ma réponse
 
 
 # --- T55 : dire quand on n'a rien entendu ---
@@ -227,16 +241,19 @@ def test_micro_muet_signale_pendant_l_enregistrement(page):
     etat = page.get_by_role("status")
     niveau = page.locator("#niveau")
     temps = page.get_by_role("timer", name="Temps écoulé")
+    ecoute = page.locator("header #ecoute")
     micro = page.locator("#enregistrer")
     expect(niveau).to_be_hidden()
     expect(temps).to_be_hidden()
-    expect(micro).to_have_css("background-color", BLEU)
+    expect(micro).to_have_css("background-color", ROUGE)
+    expect(micro.locator(".icone-stop")).to_be_hidden()
 
-    page.get_by_role("button", name="Enregistrer").click()
+    page.get_by_role("button", name="Écouter").click()
     expect(micro).to_have_text("Arrêter")
     expect(micro).to_have_css("background-color", ROUGE)
     expect(micro.locator(".icone-stop")).to_be_visible()
     expect(temps).to_have_text(re.compile(r"^0:0[1-9]$"))  # le temps avance
+    expect(ecoute).to_contain_text("J'écoute ·")
     # Un seul état annoncé : le nom du bouton change, sans aria-pressed en plus.
     assert micro.get_attribute("aria-pressed") is None
     expect(niveau).to_have_text("Micro : pas de son.")
@@ -256,8 +273,8 @@ def test_micro_muet_signale_pendant_l_enregistrement(page):
     page.get_by_role("button", name="Arrêter").click()
     expect(niveau).to_be_hidden()
     expect(temps).to_be_hidden()
-    expect(micro).to_have_text("Enregistrer")
-    expect(micro).to_have_css("background-color", BLEU)
+    expect(micro).to_have_text("Écouter")
+    expect(micro.locator(".icone-stop")).to_be_hidden()
     expect(etat).to_contain_text("Je n'ai rien entendu.")
 
 
@@ -266,9 +283,10 @@ def test_micro_muet_signale_pendant_l_enregistrement(page):
 
 def analyser(page, cartes, statut=200):
     """Affiche ces cartes : la réponse de l'API est remplacée, le modèle ne sert pas ici."""
+    page.unroute("**/analyser")
     page.route("**/analyser", lambda route: route.fulfill(json=cartes, status=statut))
-    page.get_by_role("button", name="Écrire une phrase").click()
-    page.get_by_label("Votre phrase").fill(PHRASE)
+    page.get_by_role("button", name="Réglages").click()
+    page.get_by_label("Une phrase de la personne").fill(PHRASE)
     page.get_by_role("button", name="Analyser").click()
 
 
@@ -280,19 +298,18 @@ def test_chaque_type_a_son_nom_sa_couleur_et_sa_bordure(page):
     assert page.locator(".carte").last.get_attribute("data-type") == "hors_categorie"
 
     styles = page.locator(".carte").evaluate_all(
-        "cartes => cartes.map(c => [getComputedStyle(c).borderTopStyle,"
-        " getComputedStyle(c).borderTopColor])"
+        "cartes => cartes.map(c => [getComputedStyle(c).borderLeftStyle,"
+        " getComputedStyle(c).borderLeftColor])"
     )
     assert [bordure for bordure, _ in styles] == ["solid", "double", "dashed", "dotted"]
     assert len({couleur for _, couleur in styles}) == 4
-    assert noms.first.evaluate("e => getComputedStyle(e).fontSize") == "24px"
 
 
 def test_message_d_attente_puis_rien_entendu(page):
     en_attente = []
     page.route("**/analyser", en_attente.append)  # la réponse attend qu'on la donne
-    page.get_by_role("button", name="Écrire une phrase").click()
-    page.get_by_label("Votre phrase").fill(PHRASE)
+    page.get_by_role("button", name="Réglages").click()
+    page.get_by_label("Une phrase de la personne").fill(PHRASE)
     with page.expect_request("**/analyser"):
         page.get_by_role("button", name="Analyser").click()
     etat = page.get_by_role("status")
@@ -309,19 +326,29 @@ def test_erreur_claire_et_polie(page):
     verifier_axe(page)
 
 
-def test_defilement_sauf_si_moins_d_animations(page):
-    page.set_viewport_size({"width": 800, "height": 500})
+def test_le_fil_descend_sauf_si_on_est_remontee_lire(page):
     page.emulate_media(reduced_motion="reduce")
+    page.set_viewport_size({"width": 390, "height": 700})
     analyser(page, CARTES)
-    expect(page.locator(".carte")).to_have_count(4)
-    page.wait_for_timeout(300)
-    avant = page.evaluate("scrollY")
-    expect(page.locator(".carte").first).not_to_be_in_viewport(ratio=0.9)
+    cartes = page.locator(".carte")
+    suite = page.get_by_role("button", name="Voir la suite")
+    expect(cartes.last).to_be_in_viewport(ratio=0.9)
+    analyser(page, CARTES)  # rouvrir un panneau ne fait pas remonter la page
+    expect(cartes).to_have_count(8)
+    expect(cartes.last).to_be_in_viewport(ratio=0.9)
+    expect(suite).to_be_hidden()
 
-    page.emulate_media(reduced_motion="no-preference")
-    page.get_by_role("button", name="Analyser").click()
-    expect(page.locator(".carte").first).to_be_in_viewport(ratio=0.9)
-    assert page.evaluate("scrollY") > avant
+    page.mouse.move(200, 300)
+    page.mouse.wheel(0, -600)
+    page.wait_for_function("!suivreLeBas")
+    page.wait_for_timeout(300)  # la molette finit de défiler
+    avant = page.evaluate("scrollY")
+    analyser(page, [RENDEZ_VOUS])
+    expect(suite).to_be_visible()
+    assert page.evaluate("scrollY") == avant
+    suite.click()
+    expect(cartes.last).to_be_in_viewport(ratio=0.9)
+    expect(suite).to_be_hidden()
 
 
 def test_mode_sombre(page):
@@ -339,31 +366,36 @@ def test_mode_sombre(page):
     assert all(c != s for c, s in zip(clair, sombre, strict=True))
     expect(page.locator("body")).to_have_css("background-color", "rgb(15, 23, 34)")
 
-    # axe contrôle aussi les contrastes : accueil et cartes, puis « Autre… » ouvert.
+    # axe contrôle aussi les contrastes : accueil, cartes, puis chaque fenêtre.
     verifier_axe(page)
     analyser(page, CARTES)
     expect(page.locator(".carte")).to_have_count(4)
     verifier_axe(page)
-    page.get_by_role("button", name="Autre…").first.click()
-    expect(page.get_by_role("dialog", name="Votre réponse")).to_be_visible()
-    verifier_axe(page)
+    for ouvrir in ("Mes phrases…", "À faire", "Réglages", "Montrer"):
+        page.get_by_role("button", name=ouvrir, exact=True).click()
+        expect(page.get_by_role("dialog")).to_be_visible()
+        verifier_axe(page)
+        page.keyboard.press("Escape")
 
 
 @pytest.mark.parametrize("largeur", [320, 640])  # 640 : un écran de 1280 zoomé à 200 %
 def test_pas_de_defilement_horizontal(page, largeur):
     page.set_viewport_size({"width": largeur, "height": 640})
     longue = {**CARTES[0], "texte": "Anticonstitutionnellement" * 3}
-    analyser(page, [longue, *CARTES])
-    expect(page.locator(".carte")).to_have_count(5)
+    analyser(page, [longue, RENDEZ_VOUS, *CARTES])
+    expect(page.locator(".carte")).to_have_count(6)
     deborde = "document.documentElement.scrollWidth > document.documentElement.clientWidth"
     assert not page.evaluate(deborde)
     for bouton in page.locator("button:visible, .bouton:visible").all():
-        assert bouton.bounding_box()["height"] >= 60
+        boite = bouton.bounding_box()
+        assert boite["height"] >= 44 and boite["width"] >= 44
 
-    page.get_by_role("button", name="Je ne sais pas").first.click()
-    dialogue = page.get_by_role("dialog")
-    expect(dialogue).to_be_visible()
-    assert not dialogue.evaluate("e => e.scrollWidth > e.clientWidth")
+    for ouvrir in ("Mes phrases…", "À faire", "Réglages", "Montrer"):
+        page.get_by_role("button", name=ouvrir, exact=True).click()
+        dialogue = page.get_by_role("dialog")
+        expect(dialogue).to_be_visible()
+        assert not dialogue.evaluate("e => e.scrollWidth > e.clientWidth")
+        page.keyboard.press("Escape")
 
 
 def test_police_servie_par_sayli(page):
@@ -375,3 +407,223 @@ def test_police_servie_par_sayli(page):
     origine = page.evaluate("location.origin")
     assert all(url.startswith(origine) for url in demandes), demandes
     assert any(url.endswith(".woff2") for url in demandes)
+
+
+# --- La conversation : répondre, dire, montrer, garder dans le téléphone ---
+
+
+def test_ma_reponse_est_une_bulle_a_droite_dite_a_voix_haute(page):
+    analyser(page, CARTES[:1])
+    page.get_by_role("button", name="Oui", exact=True).click()
+    bulle = page.locator(".bulle")
+    expect(bulle.locator(".bulle-texte")).to_have_text("Oui")
+    expect(bulle.locator(".bulle-mention")).to_have_text("dit à voix haute")
+    assert page.evaluate("dits") == ["Oui"]
+    carte, reponse = page.locator(".carte").bounding_box(), bulle.bounding_box()
+    assert reponse["x"] > carte["x"]
+    fil = page.locator("#cartes").bounding_box()
+    assert reponse["x"] + reponse["width"] == pytest.approx(fil["x"] + fil["width"], abs=1)
+
+
+def test_voix_coupee_et_reglage_memorise(page):
+    page.get_by_role("button", name="Réglages").click()
+    page.get_by_label("Dire mes réponses à voix haute").uncheck()
+    page.reload()
+    analyser(page, CARTES[:1])
+    page.get_by_role("button", name="Oui", exact=True).click()
+    expect(page.locator(".bulle-texte")).to_have_text("Oui")
+    expect(page.locator(".bulle-mention")).to_have_count(0)
+    assert page.evaluate("dits") == []
+
+
+@pytest.mark.parametrize("cas", ["voixLocale = false", "delete window.SpeechSynthesisUtterance"])
+def test_sans_voix_dans_l_appareil_la_bulle_suffit(page, cas):
+    """Une voix en ligne enverrait le texte à un serveur : elle n'est jamais utilisée."""
+    page.evaluate(cas)
+    analyser(page, CARTES[:1])
+    page.get_by_role("button", name="Oui", exact=True).click()
+    expect(page.locator(".bulle-texte")).to_have_text("Oui")
+    assert page.evaluate("dits") == []
+
+
+def test_ecrire_et_autre_disent_mon_message(page):
+    analyser(page, CARTES[:1])
+    demandes = []
+    page.on("request", lambda demande: demandes.append(demande.url))
+    page.get_by_role("button", name="Autre…").click()
+    champ = page.get_by_label("Votre message")
+    expect(champ).to_be_focused()
+    champ.fill("Je viens avec ma sœur.")
+    page.keyboard.press("Enter")
+    expect(page.locator(".bulle-texte")).to_have_text("Je viens avec ma sœur.")
+    expect(page.locator(".bulle-mention")).to_be_visible()
+    assert page.evaluate("dits") == ["Je viens avec ma sœur."]
+    assert demandes == []  # mon message ne part pas au serveur
+
+
+def test_alerte_question(page):
+    page.emulate_media(reduced_motion="reduce")
+    analyser(page, CARTES[1:2])
+    expect(page.locator(".carte")).to_have_count(1)
+    assert page.evaluate("vibrations") == []
+
+    analyser(page, CARTES[:1])
+    carte = page.locator(".carte").last
+    expect(carte.locator(".bandeau")).to_have_text("On vous pose une question")
+    expect(page.locator("[aria-live='assertive']")).to_have_text("On vous pose une question.")
+    assert page.evaluate("vibrations") == [[120, 60, 120]]
+    expect(carte).to_have_css("animation-name", "none")
+    expect(carte).not_to_have_css("box-shadow", "none")
+    page.emulate_media(reduced_motion="no-preference")
+    expect(carte).to_have_css("animation-name", "halo")
+
+    carte.get_by_role("button", name="Oui", exact=True).click()
+    expect(carte).to_have_css("box-shadow", "none")  # le halo s'éteint quand on a répondu
+
+
+def test_infos_cles_et_calendrier(page):
+    analyser(page, [RENDEZ_VOUS, CARTES[2]])
+    carte = page.locator(".carte").first
+    expect(carte.locator(".carte-texte")).to_have_text(RENDEZ_VOUS["texte"])  # jamais réécrit
+    expect(carte.locator("mark")).to_have_text(["14 janvier 2030", "14 h 30", "salle 3"])
+    expect(carte).to_contain_text("Date comprise : lundi 14 janvier 2030 à 14 h 30")
+    # Une heure sans date : pas de bouton calendrier.
+    calendrier = page.get_by_role("button", name="Ajouter au calendrier")
+    expect(calendrier).to_have_count(1)
+
+    with page.expect_download() as telechargement:
+        calendrier.click()
+    assert telechargement.value.suggested_filename.endswith(".ics")
+    contenu = telechargement.value.path().read_bytes().decode("utf-8")
+    assert all(len(ligne.encode()) <= 75 for ligne in contenu.split("\r\n"))
+    assert "DTSTART:20300114T143000\r\n" in contenu
+    assert "SUMMARY:Votre rendez-vous est le 14 janvier 2030" in contenu
+
+
+@pytest.mark.parametrize(
+    ("texte", "attendu"),
+    [  # comme si on était le vendredi 1er janvier 2027
+        ("Revenez mardi 14 h 30.", "mardi 5 janvier 2027 à 14 h 30"),
+        ("Revenez mardi 12 à 9h.", "mardi 12 janvier 2027 à 9 h 00"),
+        ("Demain à 8 heures et demie.", "samedi 2 janvier 2027 à 8 h 30"),
+        ("Le 05/02 à 14:05.", "vendredi 5 février 2027 à 14 h 05"),
+        ("Le 3 août à 3 heures de l'après-midi.", "mardi 3 août 2027 à 15 h 00"),
+        ("Prenez-le dans 2 heures, puis lundi.", "lundi 4 janvier 2027"),
+        ("Prenez 1/2 comprimé.", None),
+        ("Il est passé mardi dernier.", None),
+        ("Le 31 février.", None),
+        ("Le surlendemain.", None),
+    ],
+)
+def test_dates_comprises(page, texte, attendu):
+    resultat = page.evaluate(
+        "t => { const r = trouverRendezVous(t, new Date(2027, 0, 1, 15));"
+        " return r && direRendezVous(r); }",
+        texte,
+    )
+    assert resultat == attendu
+
+
+def test_consigne_ajoutee_a_ma_liste(page):
+    analyser(page, CARTES)
+    ajouter = page.get_by_role("button", name="Ajouter à ma liste")
+    expect(ajouter).to_have_count(1)  # seulement sur la consigne
+    ajouter.click()
+    page.reload()  # la liste reste, la conversation non
+    expect(page.locator(".carte")).to_have_count(0)
+    gardes = page.evaluate("JSON.stringify(localStorage)")
+    assert "Ferme la fenêtre." in gardes and CARTES[0]["texte"] not in gardes
+
+    page.get_by_role("button", name="À faire 1").click()
+    coche = page.get_by_role("checkbox", name="Ferme la fenêtre.")
+    coche.check()
+    expect(page.locator("#nombre-afaire")).to_be_hidden()
+    verifier_axe(page)
+    page.reload()
+    page.get_by_role("button", name="À faire").click()
+    expect(coche).to_be_checked()
+    page.get_by_role("button", name="Supprimer : Ferme la fenêtre.").click()
+    expect(coche).to_have_count(0)
+    assert page.evaluate("localStorage.getItem('sayli.afaire')") == "[]"
+
+
+def test_mes_phrases_ajouter_dire_supprimer(page):
+    puces = page.locator("#puces").get_by_role("button")
+    expect(puces).to_have_count(4)  # 3 phrases et « Mes phrases… »
+    puces.last.click()
+    page.get_by_label("Nouvelle phrase").fill("J'ai rendez-vous avec le médecin.")
+    page.get_by_role("button", name="Ajouter une phrase").click()
+    page.reload()
+    page.get_by_role("button", name="Mes phrases…").click()
+    lignes = page.locator("#liste-phrases li")
+    expect(lignes).to_have_count(4)
+    page.get_by_role("button", name="Dire à voix haute : J'ai rendez-vous").click()
+    expect(page.locator(".bulle-texte")).to_have_text("J'ai rendez-vous avec le médecin.")
+    assert page.evaluate("dits") == ["J'ai rendez-vous avec le médecin."]
+
+    page.get_by_role("button", name="Mes phrases…").click()
+    page.get_by_role("button", name="Supprimer : Je suis sourde").click()
+    expect(lignes).to_have_count(3)
+    page.keyboard.press("Escape")
+    expect(puces.nth(2)).to_have_text("J'ai rendez-vous avec le médecin.")
+
+
+def test_montrer_puis_ajouter_la_reponse_ecrite(page):
+    page.emulate_media(color_scheme="dark")
+    page.get_by_role("button", name="Mes phrases…").click()
+    page.get_by_role("button", name="Montrer : Parlez plus lentement").click()
+    ecran = page.get_by_role("dialog", name="Parlez plus lentement")
+    expect(ecran).to_have_css("background-color", "rgb(255, 255, 255)")  # blanc, même en sombre
+    phrase = page.locator("#phrase-montree")
+    expect(phrase).to_have_css("font-size", "40px")
+    page.get_by_role("button", name="Agrandir la phrase").click()
+    expect(phrase).to_have_css("font-size", "52px")
+    page.get_by_role("button", name="Dire à voix haute", exact=True).click()
+    expect(ecran.get_by_role("status")).to_have_text("Dit à voix haute")
+
+    page.get_by_label("À vous : écrivez votre réponse ici").fill("Le docteur arrive.")
+    verifier_axe(page)
+    page.get_by_role("button", name="Ajouter à la conversation").click()
+    expect(ecran).to_be_hidden()
+    carte = page.locator(".carte")
+    expect(carte.locator(".carte-etiquette")).to_have_text("Écrit par la personne")
+    expect(carte.locator(".carte-texte")).to_have_text("Le docteur arrive.")
+    verifier_axe(page)
+
+
+def test_montrer_ma_derniere_reponse(page):
+    page.locator("#puces").get_by_role("button").nth(1).click()
+    page.get_by_role("button", name="Montrer", exact=True).click()
+    expect(page.locator("#phrase-montree")).to_have_text("Parlez plus lentement, s'il vous plaît")
+    page.get_by_role("button", name="Fermer").click()
+    expect(page.get_by_role("dialog")).to_be_hidden()
+
+
+def test_ma_voix_ne_revient_pas_dans_l_enregistrement(page):
+    """Pendant que le téléphone parle, le micro est en pause, puis il reprend."""
+    page.evaluate(FAUX_MICRO)
+    page.evaluate("speechSynthesis.speak = (enonce) => { window.enonce = enonce; }")
+    page.get_by_role("button", name="Écouter").click()
+    expect(page.locator("#enregistrer")).to_have_text("Arrêter")
+    page.locator("#puces").get_by_role("button").first.click()
+    page.evaluate("enonce.onstart()")
+    assert page.evaluate("enregistreur.state") == "paused"
+    page.evaluate("enonce.onend()")
+    assert page.evaluate("enregistreur.state") == "recording"
+
+
+def test_taille_du_texte_memorisee(page):
+    page.set_viewport_size({"width": 390, "height": 844})
+    taille = "parseFloat(getComputedStyle(document.documentElement).fontSize)"
+    assert page.evaluate(taille) == 20
+    page.get_by_role("button", name="Réglages").click()
+    page.get_by_role("button", name="Texte plus petit").click()
+    assert page.evaluate(taille) == 18
+    for _ in range(6):
+        page.get_by_role("button", name="Texte plus grand").click()
+    page.reload()
+    assert page.evaluate(taille) == 32
+    analyser(page, [RENDEZ_VOUS, *CARTES])
+    assert not page.evaluate(
+        "document.documentElement.scrollWidth > document.documentElement.clientWidth"
+    )
