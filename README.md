@@ -96,6 +96,9 @@ A bat R0 de +0,164 en macro-F1 (intervalle à 95 % : de +0,058 à +0,261). B ne 
 pas A d'au moins 0,05 (+0,015, intervalle de +0,000 à +0,044) : A, le plus simple,
 est retenu.
 
+La fiche du modèle (données, évaluation, limites, vie privée) est dans
+[`docs/fiche_modele.md`](docs/fiche_modele.md).
+
 Ce que ce tableau ne prouve pas :
 
 - **Le DEV est petit** (95 phrases) et enrichi en consignes : les intervalles sont
@@ -181,8 +184,8 @@ règles de contribution sont dans `CONTRIBUTING.md`.
 
 Les entraînements et les évaluations sont suivis avec MLflow, en local, sur nos PC
 (`mlflow.db` et `mlruns/`, hors du dépôt). Les modèles ne sont pas publiés, à cause des
-licences des données d'entraînement. Les captures et le résumé des expériences seront
-dans `docs/` : <À COMPLÉTER : captures MLflow>.
+licences des données d'entraînement. Les captures et le résumé des expériences sont dans
+[`docs/suivi_experiences.md`](docs/suivi_experiences.md).
 
 ## Données
 
@@ -243,6 +246,9 @@ pas servir seul pour une décision médicale, juridique ou une urgence.
 - Lire la réponse choisie à voix haute, si la personne le veut.
 - Une application mobile avec les modèles embarqués. Il faudrait réentraîner le
   classifieur sur des données à licence ouverte.
+- Moins d'infos prises pour des consignes : une nouvelle gate, avec un critère sur la
+  précision des consignes fixé d'avance et de nouvelles phrases annotées (voir T66 dans
+  `DECISIONS.md`).
 - Une annotation à plus grande échelle, avec un outil auto-hébergé comme Label Studio.
 - Un backend Terraform distant, pour que les deux membres puissent faire un apply.
 
