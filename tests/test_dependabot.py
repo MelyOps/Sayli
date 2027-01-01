@@ -1,4 +1,4 @@
-"""Configuration de Dependabot : l'image reste en Python 3.11."""
+"""Configuration de Dependabot : Python reste en 3.11 et av ne change pas de version majeure."""
 
 from pathlib import Path
 
@@ -24,6 +24,12 @@ def test_docker_ignore_les_montees_mineures_et_majeures_de_python():
     ]
 
 
-def test_les_autres_ecosystemes_sans_ignore():
-    assert "ignore" not in ecosysteme("pip")
+def test_pip_ignore_seulement_les_montees_majeures_de_av():
+    # av 19 casse faster-whisper 1.2.1 : voir DECISIONS.md.
+    assert ecosysteme("pip")["ignore"] == [
+        {"dependency-name": "av", "update-types": ["version-update:semver-major"]}
+    ]
+
+
+def test_github_actions_sans_ignore():
     assert "ignore" not in ecosysteme("github-actions")

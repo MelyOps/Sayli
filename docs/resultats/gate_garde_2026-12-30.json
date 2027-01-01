@@ -1,0 +1,117 @@
+{
+  "jeu": "dev_agrandi",
+  "date": "2026-12-30T15:39:38+00:00",
+  "n": 95,
+  "effectifs": {
+    "question": 20,
+    "consigne": 8,
+    "info": 36,
+    "hors_categorie": 31
+  },
+  "bootstrap": {
+    "tirages": 10000,
+    "graine": 2026,
+    "intervalle": "centiles 2,5 et 97,5"
+  },
+  "sha256_modele": "b08bdaad280d63b2d6c277e18cd51cc865756134fbe2170f02c0fd54f02e98b0",
+  "sha256_dev": {
+    "consensus": "768cd5a33386509c19467d03cd6ea5eaf3b16da33cd7b292e6c073f9dc6761ac",
+    "phrases": "172a0f19b57ac4a28223d013fc7d306236ffa5e0a6222d559e4715509c860805"
+  },
+  "ordre_confusion": [
+    "question",
+    "consigne",
+    "info",
+    "hors_categorie"
+  ],
+  "scores": {
+    "A": {
+      "macro_f1": 0.5427976190476191,
+      "rappel_question": 0.85,
+      "exactitude": 0.5578947368421052,
+      "f1_par_classe": {
+        "question": 0.8095238095238095,
+        "consigne": 0.4,
+        "info": 0.5866666666666667,
+        "hors_categorie": 0.375
+      },
+      "confusion": [
+        [
+          17,
+          0,
+          2,
+          1
+        ],
+        [
+          0,
+          5,
+          2,
+          1
+        ],
+        [
+          2,
+          6,
+          22,
+          6
+        ],
+        [
+          3,
+          6,
+          13,
+          9
+        ]
+      ]
+    },
+    "A+règles": {
+      "macro_f1": 0.5541199566507364,
+      "rappel_question": 0.85,
+      "exactitude": 0.6,
+      "f1_par_classe": {
+        "question": 0.8095238095238095,
+        "consigne": 0.36363636363636365,
+        "info": 0.6511627906976745,
+        "hors_categorie": 0.39215686274509803
+      },
+      "confusion": [
+        [
+          17,
+          0,
+          2,
+          1
+        ],
+        [
+          0,
+          2,
+          3,
+          3
+        ],
+        [
+          2,
+          0,
+          28,
+          6
+        ],
+        [
+          3,
+          1,
+          17,
+          10
+        ]
+      ]
+    }
+  },
+  "comparaisons": {
+    "A+règles-A": {
+      "ecart": 0.011322337603117294,
+      "ic95_bas": -0.09355246662513932,
+      "ic95_haut": 0.11283081245462265
+    }
+  },
+  "etiquettes_changees": 15,
+  "retenu": "A",
+  "raisons": [
+    "étape 1 : rappel des questions 0,850, pas de baisse",
+    "étape 2 : écart de macro-F1 +0,011, intervalle à 95 % [-0,094 ; +0,113], il faut un gain et un intervalle au-dessus de 0",
+    "on garde A"
+  ]
+}
