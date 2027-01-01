@@ -181,8 +181,8 @@ règles de contribution sont dans `CONTRIBUTING.md`.
 
 Les entraînements et les évaluations sont suivis avec MLflow, en local, sur nos PC
 (`mlflow.db` et `mlruns/`, hors du dépôt). Les modèles ne sont pas publiés, à cause des
-licences des données d'entraînement. Les captures et le résumé des expériences seront
-dans `docs/` : <À COMPLÉTER : captures MLflow>.
+licences des données d'entraînement. Les captures et le résumé des expériences sont dans
+[`docs/suivi_experiences.md`](docs/suivi_experiences.md).
 
 ## Données
 
